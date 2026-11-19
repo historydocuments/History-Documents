@@ -137,14 +137,14 @@
                     </div>
                 </div>
                 <div id="stage" class="stage" aria-live="polite">
-                    <p class="stage-message"><strong>Ready when you are</strong>Put the 15 downloaded SWF files directly beside this page, then choose a version and press Play.</p>
+                    <p class="stage-message"><strong>Ready when you are</strong>Choose a game and version, then press Play.</p>
                     <button id="fullscreen-button" class="fullscreen-button" type="button" aria-label="Enter fullscreen" title="Enter fullscreen" hidden>Fullscreen</button>
                 </div>
                 <p id="player-status" class="player-status" role="status">Select a game file to start.</p>
             </section>
         </div>
 
-        <p class="help"><strong>Files not loading?</strong> Extract the Archive.org ZIP so the <code>.swf</code> files sit in this folder beside <code>index.html</code>. Open the site through Netlify or GitHub Pages; browsers block local Flash/WASM loading from a <code>file://</code> URL. This page uses the Ruffle player already bundled with this project.</p>
+        <p class="help"><strong>Files not loading?</strong> Game files are loaded from this repository when they are not available locally. Open the site through a web host; browsers block Flash/WASM loading from a <code>file://</code> URL. This page uses the Ruffle player bundled with this project.</p>
     </main>
 
     <script>
@@ -239,10 +239,11 @@
         async function launchGame() {
             const game = games[selectedGame];
             const entry = game.files[versionSelect.selectedIndex];
-            const assetBase = window.location.hostname === "sp0tt3dtail.github.io"
-                ? "https://raw.githubusercontent.com/sp0tt3dtail/History-Documents/main/games/henry-stickmin/"
-                : new URL("./", window.location.href).href;
-            const fileUrl = new URL(encodeURIComponent(entry.file), assetBase).href;
+            const localFileUrl = new URL(encodeURIComponent(entry.file), new URL("./", window.location.href)).href;
+            const remoteFileUrl = new URL(
+                encodeURIComponent(entry.file),
+                "https://raw.githubusercontent.com/historydocuments/History-Documents/main/games/henry-stickmin/"
+            ).href;
 
             if (window.location.protocol === "file:") {
                 status.classList.add("error");
@@ -255,9 +256,14 @@
             status.textContent = `Checking ${entry.file}...`;
 
             try {
-                const response = await fetch(fileUrl, { method: "HEAD", cache: "no-store" });
+                let fileUrl = localFileUrl;
+                let response = await fetch(fileUrl, { method: "HEAD", cache: "no-store" });
                 if (!response.ok) {
-                    throw new Error(`Can't find ${entry.file}. Put it directly beside index.html.`);
+                    fileUrl = remoteFileUrl;
+                    response = await fetch(fileUrl, { method: "HEAD", cache: "no-store" });
+                }
+                if (!response.ok) {
+                    throw new Error(`Couldn't load ${entry.file} locally or from the game archive.`);
                 }
 
                 const ruffle = window.RufflePlayer && window.RufflePlayer.newest();

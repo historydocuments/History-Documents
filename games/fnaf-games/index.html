@@ -91,7 +91,7 @@
         <header class="intro">
             <div>
                 <h1>Five Nights at Freddy's</h1>
-                <p>Select a game to load it from your fork.</p>
+                <p>Select a game to load it from the hosted archive.</p>
             </div>
             <span class="count">8 games</span>
         </header>
@@ -105,7 +105,7 @@
                 <div class="player-toolbar">
                     <div class="selected-game">
                         <h2 id="selected-title">Five Nights at Freddy's 1</h2>
-                        <p id="selected-description">Game files load directly from your fork.</p>
+                        <p id="selected-description">Game files load from the hosted archive.</p>
                     </div>
                     <div class="player-actions">
                         <button id="launch-button" class="launch-button" type="button">Play</button>
@@ -119,7 +119,7 @@
             </section>
         </div>
 
-        <p class="disclaimer">Game pages and assets load from your <a href="https://github.com/historydocuments/hd_fnaf" target="_blank" rel="noopener noreferrer">historydocuments/hd_fnaf fork</a>; they are not bundled into this site. A broadband connection is recommended. This is an unofficial fan project, not approved by or associated with Scott Cawthon.</p>
+        <p class="disclaimer">Game pages and assets load from the <a href="https://irv77.github.io/hd_fnaf/" target="_blank" rel="noopener noreferrer">hosted game archive</a>; they are not bundled into this site. The initial download may take a few minutes. This is an unofficial fan project, not approved by or associated with Scott Cawthon.</p>
     </main>
 
     <script>
@@ -141,28 +141,6 @@
         const stageMessage = document.getElementById("stage-message");
         const status = document.getElementById("player-status");
         let selected = 0;
-
-        window.addEventListener("message", (event) => {
-            const frame = stage.querySelector(".game-frame");
-            const data = event.data;
-            if (event.source !== frame?.contentWindow || data?.type !== "fnaf-storage" || !games.some((game) => game.path === data.game)) return;
-            if ((data.operation !== "clear" && (typeof data.key !== "string" || data.key.length > 256)) || (typeof data.value === "string" && data.value.length > 1000000)) return;
-
-            const storageKey = `fnaf-save:${data.game}`;
-            let saved = {};
-            try {
-                saved = JSON.parse(localStorage.getItem(storageKey) || "{}");
-            } catch (error) {
-                return;
-            }
-
-            if (data.operation === "set" && typeof data.value === "string") saved[data.key] = data.value;
-            else if (data.operation === "remove") delete saved[data.key];
-            else if (data.operation === "clear") saved = {};
-            else return;
-
-            localStorage.setItem(storageKey, JSON.stringify(saved));
-        });
 
         function selectGame(index) {
             selected = index;
@@ -195,69 +173,24 @@
 
         launchButton.addEventListener("click", async () => {
             const game = games[selected];
-            const assetBase = `https://raw.githubusercontent.com/historydocuments/hd_fnaf/main/${game.path}`;
             launchButton.disabled = true;
             status.classList.remove("error");
-            status.textContent = `Loading ${game.title}...`;
+            status.textContent = `Opening ${game.title}...`;
 
             try {
-                const response = await fetch(new URL("index.html", assetBase), { cache: "no-store" });
-                if (!response.ok) {
-                    throw new Error(`Couldn't load the ${game.title} page from your fork (HTTP ${response.status}).`);
-                }
-
-                const source = await response.text();
-                if (!/<head\b[^>]*>/i.test(source)) {
-                    throw new Error("The selected game page has no HTML head section.");
-                }
-                const storageKey = `fnaf-save:${game.path}`;
-                let savedProfile = {};
-                try {
-                    savedProfile = JSON.parse(localStorage.getItem(storageKey) || "{}");
-                } catch (error) {
-                    savedProfile = {};
-                }
-                const savedProfileJson = JSON.stringify(savedProfile).replace(/</g, "\\u003c");
-                const storageShim = `<script>(() => {
-                    const values = new Map(Object.entries(${savedProfileJson}));
-                    const localStore = {
-                        getItem(key) { key = String(key); return values.has(key) ? values.get(key) : null; },
-                        setItem(key, value) { key = String(key); value = String(value); values.set(key, value); parent.postMessage({ type: "fnaf-storage", game: "${game.path}", operation: "set", key, value }, "*"); },
-                        removeItem(key) { key = String(key); values.delete(key); parent.postMessage({ type: "fnaf-storage", game: "${game.path}", operation: "remove", key }, "*"); },
-                        clear() { values.clear(); parent.postMessage({ type: "fnaf-storage", game: "${game.path}", operation: "clear" }, "*"); },
-                        key(index) { return [...values.keys()][index] ?? null; },
-                        get length() { return values.size; }
-                    };
-                    const sessionValues = new Map();
-                    const sessionStore = {
-                        getItem(key) { key = String(key); return sessionValues.has(key) ? sessionValues.get(key) : null; },
-                        setItem(key, value) { sessionValues.set(String(key), String(value)); },
-                        removeItem(key) { sessionValues.delete(String(key)); },
-                        clear() { sessionValues.clear(); },
-                        key(index) { return [...sessionValues.keys()][index] ?? null; },
-                        get length() { return sessionValues.size; }
-                    };
-                    Object.defineProperty(window, "localStorage", { configurable: true, value: localStore });
-                    Object.defineProperty(window, "sessionStorage", { configurable: true, value: sessionStore });
-                })();` + "</scr" + "ipt>";
-                const runtimeUrl = `https://cdn.jsdelivr.net/gh/historydocuments/hd_fnaf@main/${game.path}src/Runtime.js`;
-                const gameDocument = source
-                    .replace(/<head\b[^>]*>/i, (head) => `${head}\n<base href="${assetBase}">\n${storageShim}`)
-                    .replace(/(["'])src\/Runtime\.js\1/g, JSON.stringify(runtimeUrl));
                 const frame = document.createElement("iframe");
                 frame.className = "game-frame";
                 frame.title = game.title;
-                frame.setAttribute("sandbox", "allow-scripts allow-forms allow-pointer-lock");
                 frame.setAttribute("allow", "fullscreen");
                 frame.addEventListener("load", () => {
-                    status.textContent = `${game.title} is loading its game assets...`;
+                    status.textContent = `${game.title} is loading its assets. The first download may take a few minutes.`;
                 }, { once: true });
                 stageMessage.hidden = true;
                 stage.querySelector("iframe")?.remove();
                 stage.insertBefore(frame, fullscreenButton);
-                frame.srcdoc = gameDocument;
+                frame.src = new URL(game.path, "https://irv77.github.io/hd_fnaf/").href;
                 fullscreenButton.hidden = false;
-                status.textContent = `Loading ${game.title} from your fork...`;
+                status.textContent = `Loading ${game.title} from the hosted archive...`;
             } catch (error) {
                 console.error("FNAF game failed to load", error);
                 stage.querySelector("iframe")?.remove();

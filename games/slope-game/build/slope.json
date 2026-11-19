@@ -4,7 +4,6 @@
 "dataUrl": "slope_data.unityweb",
 "wasmCodeUrl": "slope_wasmcode.unityweb",
 "wasmFrameworkUrl": "slope_wasmframework.unityweb",
-"asmCodeUrl": "slope_code.unityweb",
 "asmMemoryUrl": "slope_memory.unityweb",
 "asmFrameworkUrl": "slope_framework.unityweb",
 "TOTAL_MEMORY": 268435456,

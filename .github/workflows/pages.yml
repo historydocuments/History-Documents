@@ -28,6 +28,9 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
+      - name: Generate game catalog
+        run: node scripts/generate-games.js
+
       - name: Assemble site within the Pages size limit
         run: |
           mkdir _site
