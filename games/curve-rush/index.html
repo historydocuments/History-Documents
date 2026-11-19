@@ -44,13 +44,17 @@
         addEventListener("keyup",e=>e.code=="Space"&&(e.preventDefault(),up()),{passive:0});
 
         let cfg = {
-            dataUrl: "https://4texas4.github.io/curve-rush/Build/curve-rush.data",
-            frameworkUrl: "https://4texas4.github.io/curve-rush/Build/curve-rush.framework.js",
-            codeUrl: "https://4texas4.github.io/curve-rush/Build/curve-rush.wasm"
+            dataUrl: "Build/curve-rush.data",
+            frameworkUrl: "Build/curve-rush.framework.js",
+            codeUrl: "Build/curve-rush.wasm",
+            companyName: "History Documents",
+            productName: "Curve Rush",
+            productVersion: "1.0",
+            devicePixelRatio: 1
         };
 
         let s = document.createElement("script");
-        s.src = "https://4texas4.github.io/curve-rush/Build/curve-rush.loader.js";
+        s.src = "Build/curve-rush.loader.js";
         s.onload = () => {
             createUnityInstance(c, cfg, (p) => {
                 let progress = Math.round(p * 100);
