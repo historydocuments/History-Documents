@@ -103,16 +103,15 @@ body {
     transition: background-color .35s var(--ease-out), color .25s ease;
 }
 
-body::before {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    background-image: radial-gradient(#ffffff0b .7px, transparent .7px);
-    background-size: 7px 7px;
-    content: "";
-    opacity: .22;
-    pointer-events: none;
+body.is-playing-game {
+    background: #000;
+    transition: none;
 }
+
+body.is-playing-game #arcade-header,
+body.is-playing-game #host-section,
+body.is-playing-game #main-content,
+body.is-playing-game #community-chat { display: none !important; }
 
 button, input, select, textarea { font: inherit; }
 button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
@@ -201,8 +200,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     height: 7px;
     border-radius: 50%;
     background: var(--primary);
-    box-shadow: 0 0 15px color-mix(in srgb, var(--primary), transparent 20%);
-    animation: status-pulse 2s ease-in-out infinite;
 }
 
 .library-title-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; }
@@ -262,40 +259,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     border: 1px solid var(--line);
     border-radius: var(--radius-card);
     background: linear-gradient(145deg, color-mix(in srgb, var(--card-bg), white 4%), var(--card-bg) 68%);
-    box-shadow: 0 7px 22px #0002;
+    box-shadow: 0 3px 12px #0002;
     text-align: left;
-    transition: transform .3s var(--ease-out), border-color .25s ease, box-shadow .3s ease, background .3s ease;
-    animation: card-enter .55s var(--ease-out) both;
-}
-
-.game-card::after {
-    position: absolute;
-    right: -26px;
-    bottom: -50px;
-    width: 120px;
-    height: 120px;
-    border-radius: 50%;
-    background: radial-gradient(circle, color-mix(in srgb, var(--primary), transparent 65%), transparent 70%);
-    content: "";
-    opacity: .07;
-    transition: opacity .3s ease, transform .4s var(--ease-out);
+    transition: transform .18s ease, border-color .18s ease;
 }
 
 .game-card:hover {
     z-index: 1;
-    transform: translateY(-5px);
+    transform: translateY(-2px);
     border-color: color-mix(in srgb, var(--primary), var(--line) 38%);
-    box-shadow: 0 20px 42px #0005, 0 0 0 1px color-mix(in srgb, var(--primary), transparent 88%);
 }
-.game-card:hover::after { transform: scale(1.35); opacity: .2; }
 .game-card .icon { font-size: 1.8rem; line-height: 1; }
 .game-card .title { z-index: 1; font-size: .92rem; font-weight: 760; letter-spacing: -.02em; }
-.game-card:nth-child(6n + 1) { animation-delay: .03s; }
-.game-card:nth-child(6n + 2) { animation-delay: .07s; }
-.game-card:nth-child(6n + 3) { animation-delay: .11s; }
-.game-card:nth-child(6n + 4) { animation-delay: .15s; }
-.game-card:nth-child(6n + 5) { animation-delay: .19s; }
-.game-card:nth-child(6n) { animation-delay: .23s; }
 
 #host-section {
     box-sizing: border-box;
@@ -329,6 +304,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .frame-loading-spinner { width: 42px; height: 42px; border-width: 3px; }
 
 #community-chat {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 900px;
     --chat-panel: var(--surface);
     --chat-muted: var(--muted);
     --chat-line: var(--line);
@@ -347,7 +324,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .chat-room-name { font-weight: 750; }
 .chat-connection { font-size: .75rem; }
 .chat-messages { gap: 14px; padding: 20px 24px; scrollbar-color: var(--line) transparent; }
-.chat-message { animation: message-enter .3s var(--ease-out) both; }
 .chat-message-meta { margin-left: 5px; color: var(--muted); }
 .chat-message-name { color: var(--primary); }
 .chat-message-text { padding: 11px 14px; border-color: var(--line); border-radius: 5px 15px 15px; background: #ffffff07; line-height: 1.5; }
@@ -460,6 +436,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .site-footer > span:first-child span { color: var(--primary); }
 .build-version { font-variant-numeric: tabular-nums; }
 .build-version code { padding: 4px 7px; border: 1px solid var(--line); border-radius: 7px; background: #ffffff05; color: var(--text); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .68rem; }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+}
 
 @keyframes ui-rise {
     from { opacity: 0; transform: translateY(14px); }
