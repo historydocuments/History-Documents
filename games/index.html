@@ -1155,6 +1155,8 @@
         function getGameTitle(folder) {
             if (folder === 'multiplayer-board-games' || folder === 'tictactoe-test') return 'Multiplayer Board Games';
             if (folder === 'wikipedia-speedruns') return 'Wikipedia Speedruns';
+            if (folder === 'krillion/public/noillirk') return 'Noillirk';
+            if (folder === 'krillion/public/krillion') return 'Krillion';
             return folder.split(/[-_]/).map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
         }
 

@@ -1,0 +1,13 @@
+image: node:24-alpine
+
+deploy-pages:
+  stage: deploy
+  script:
+    - npm ci --prefix krillion
+    - npm test --prefix krillion
+    - node --test noillirk/*.test.js
+    - ./build.sh
+  pages:
+    publish: public
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

@@ -25,6 +25,21 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: games/krillion/krillion/package-lock.json
+
+      - name: Build and test Noillirk and Krillion
+        run: |
+          npm ci --prefix games/krillion/krillion
+          npm test --prefix games/krillion/krillion
+          node --test games/krillion/noillirk/*.test.js
+          cd games/krillion
+          ./build.sh
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
@@ -34,7 +49,7 @@ jobs:
       - name: Assemble site within the Pages size limit
         run: |
           mkdir _site
-          rsync -a --exclude='.git/' --exclude='_site/' --exclude='games/henry-stickmin/*.swf' ./ _site/
+          rsync -a --exclude='.git/' --exclude='_site/' --exclude='games/henry-stickmin/*.swf' --exclude='games/krillion/krillion/node_modules/' ./ _site/
 
       - name: Set deployment build number
         run: |
