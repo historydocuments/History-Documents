@@ -287,6 +287,8 @@
         .admin-settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
         .admin-setting { display: grid; gap: 5px; color: #e7ddbd; font-size: 0.76rem; font-weight: 750; }
         .admin-setting select { min-height: 40px; min-width: 0; padding: 0 10px; border: 1px solid #574d32; border-radius: 5px; background: #10110c; color: #f8f1da; font: inherit; }
+        .admin-setting input[type="search"] { min-height: 40px; min-width: 0; padding: 0 10px; border: 1px solid #574d32; border-radius: 5px; background: #10110c; color: #f8f1da; font: inherit; }
+        #game-storage-keys option.game-storage-current-key { background: #f2d77f; color: #221d0b; font-weight: 800; }
         .admin-settings-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
         .party-toggle { display: flex; align-items: center; gap: 8px; min-height: 40px; color: #f8f1da; font-size: 0.8rem; font-weight: 700; }
         .party-toggle input { width: 18px; height: 18px; accent-color: #f2d77f; }
@@ -691,7 +693,7 @@
                 </section>
                 <section id="admin-view-game-data" class="admin-section" role="tabpanel" aria-labelledby="admin-tab-game-data" tabindex="0" hidden>
                     <h3 id="game-data-title">Game data</h3>
-                    <p>Edit local or session storage for the game currently open in the viewer. Storage is shared by pages on this site, and games hosted on another origin cannot be edited here because of browser security restrictions.</p>
+                    <p>Edit local or session storage for the game currently open in the viewer. Keys matching the game's name, and keys changed while it is open, are highlighted. Search for terms like "score" to find a key. Storage is shared by pages on this site, and games hosted on another origin cannot be edited here because of browser security restrictions.</p>
                     <div class="admin-settings-grid">
                         <label class="admin-setting" for="game-storage-type">
                             Storage type
@@ -700,8 +702,9 @@
                                 <option value="sessionStorage">Session storage</option>
                             </select>
                         </label>
-                        <label class="admin-setting" for="game-storage-keys">
+                        <label class="admin-setting" for="game-storage-filter">
                             Saved keys
+                            <input id="game-storage-filter" type="search" placeholder="Filter keys (e.g. score)" disabled>
                             <select id="game-storage-keys" size="5" disabled aria-label="Saved game storage keys"></select>
                         </label>
                     </div>
@@ -745,7 +748,7 @@
 
     <script src="games-list.js"></script>
     <script>
-        const BUILD_VERSION = "2026.12.02.1";
+        const BUILD_VERSION = "2026.12.02.2";
         let allGames = [];
         const hosts = [
             { id: 'link-netlify', url: 'https://app.netlify.com/drop/' },
@@ -794,6 +797,9 @@
         let frameReadyTimer;
         let activeGameLoad = 0;
         let activeGameFolder = null;
+        let activeGameId = null;
+        let activeGameTitle = null;
+        let activeGameStorageKeys = { localStorage: new Set(), sessionStorage: new Set() };
         let quickIframeHotkey = null;
         let quickIframeConfig = null;
         let quickIframeRecording = false;
@@ -1173,6 +1179,10 @@
         function showGame(game) {
             const loadId = ++activeGameLoad;
             activeGameFolder = game.folder;
+            activeGameId = game.folder;
+            activeGameTitle = game.title;
+            activeGameStorageKeys = { localStorage: new Set(), sessionStorage: new Set() };
+            document.getElementById("game-storage-filter").value = "";
             clearTimeout(frameLoadTimer);
             clearTimeout(frameReadyTimer);
             document.body.classList.add('is-playing-game');
@@ -1216,6 +1226,9 @@
             document.body.dataset.toolbarVisible = 'false';
             gameView.hidden = true;
             activeGameFolder = null;
+            activeGameId = null;
+            activeGameTitle = null;
+            activeGameStorageKeys = { localStorage: new Set(), sessionStorage: new Set() };
             frameLoading.hidden = true;
             frameLoadFallback.hidden = true;
             gameFrame.src = 'about:blank';
@@ -1376,6 +1389,7 @@
         const partyLayer = document.getElementById("party-layer");
         const adminTabs = Array.from(document.querySelectorAll(".admin-tab"));
         const gameStorageType = document.getElementById("game-storage-type");
+        const gameStorageFilter = document.getElementById("game-storage-filter");
         const gameStorageKeys = document.getElementById("game-storage-keys");
         const gameStorageForm = document.getElementById("game-storage-form");
         const gameStorageKey = document.getElementById("game-storage-key");
@@ -1680,6 +1694,7 @@
             sitePasscodeSave.disabled = !enabled;
             sitePasscodeClear.disabled = !enabled;
             gameStorageType.disabled = !enabled;
+            gameStorageFilter.disabled = !enabled;
             gameStorageKeys.disabled = !enabled;
             gameStorageKey.disabled = !enabled;
             gameStorageValue.disabled = !enabled;
@@ -1700,26 +1715,50 @@
             if (!activeGameFolder || gameView.hidden || !gameFrame.contentWindow) {
                 throw new Error("Open a game in the viewer first.");
             }
+            return gameFrame.contentWindow[gameStorageType.value];
+        }
 
-            let storageWindow = gameFrame.contentWindow;
+        function normalizeGameStorageIdentity(value) {
+            return String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+        }
+
+        const gameStorageKeyHints = {
+            "2048-game": ["bestScore", "gameState"],
+            "classic-tetris": ["tetris_highscore", "tetris_speed", "tetris_music"]
+        };
+
+        function isCurrentGameStorageKey(key, storageType) {
+            if (activeGameStorageKeys[storageType].has(key)) return true;
+            const normalizedKey = normalizeGameStorageIdentity(key);
+            const knownKeys = gameStorageKeyHints[activeGameFolder] || [];
+            if (knownKeys.some((knownKey) => normalizeGameStorageIdentity(knownKey) === normalizedKey)) return true;
             if (activeGameFolder === "fnaf-games") {
-                const archiveFrame = storageWindow.document.querySelector("#stage iframe");
-                if (!archiveFrame) {
-                    throw new Error("Launch an FNAF game first. Its saved data is hosted on another website.");
-                }
-                try {
-                    if (archiveFrame.contentWindow.location.origin !== window.location.origin) {
-                        throw new Error("FNAF games are hosted on another website, so browser security prevents editing their saved data here.");
-                    }
-                    storageWindow = archiveFrame.contentWindow;
-                } catch (error) {
-                    if (error instanceof DOMException || error && error.name === "SecurityError") {
-                        throw new Error("FNAF games are hosted on another website, so browser security prevents editing their saved data here.");
-                    }
-                    throw error;
-                }
+                const gameId = normalizeGameStorageIdentity(activeGameId);
+                if (gameId && normalizedKey.includes(gameId)) return true;
             }
-            return storageWindow[gameStorageType.value];
+
+            const names = [activeGameTitle];
+            if (activeGameFolder !== "fnaf-games") names.push(activeGameFolder);
+            const ignoredWords = new Set(["the", "and", "for", "game", "games", "classic", "five", "nights", "freddy"]);
+            return names.some((name) => {
+                const words = String(name || "").toLowerCase().match(/[a-z0-9]+/g) || [];
+                return words.filter((word) => word.length >= 3 && !ignoredWords.has(word))
+                    .some((word) => normalizedKey.includes(word));
+            });
+        }
+
+        function updateGameStorageOption(option, storageType) {
+            const isCurrentGameKey = isCurrentGameStorageKey(option.value, storageType);
+            option.classList.toggle("game-storage-current-key", isCurrentGameKey);
+            option.textContent = isCurrentGameKey ? `CURRENT GAME - ${option.value}` : option.value;
+            option.dataset.storageKey = option.value;
+        }
+
+        function filterGameStorageOptions() {
+            const query = gameStorageFilter.value.trim().toLowerCase();
+            Array.from(gameStorageKeys.options).forEach((option) => {
+                option.hidden = !option.dataset.storageKey.toLowerCase().includes(query);
+            });
         }
 
         function refreshGameStorage() {
@@ -1729,17 +1768,28 @@
             gameStorageValue.value = "";
             try {
                 const storage = getActiveGameStorage();
+                const storageType = gameStorageType.value;
+                const keys = [];
                 for (let index = 0; index < storage.length; index += 1) {
                     const key = storage.key(index);
-                    if (key === null) continue;
+                    if (key !== null) keys.push(key);
+                }
+                keys.sort((left, right) => {
+                    const matchOrder = Number(isCurrentGameStorageKey(right, storageType)) -
+                        Number(isCurrentGameStorageKey(left, storageType));
+                    return matchOrder || left.localeCompare(right);
+                });
+                keys.forEach((key) => {
                     const option = document.createElement("option");
                     option.value = key;
-                    option.textContent = key;
+                    updateGameStorageOption(option, storageType);
                     gameStorageKeys.append(option);
-                }
+                });
+                filterGameStorageOptions();
                 gameStorageStatus.classList.remove("error");
-                gameStorageStatus.textContent = storage.length
-                    ? `${storage.length} saved ${storage.length === 1 ? "key" : "keys"} found. Select a key or enter a new one.`
+                const currentKeyCount = keys.filter((key) => isCurrentGameStorageKey(key, storageType)).length;
+                gameStorageStatus.textContent = keys.length
+                    ? `${keys.length} saved ${keys.length === 1 ? "key" : "keys"} found. ${currentKeyCount} likely current-game ${currentKeyCount === 1 ? "key is" : "keys are"} highlighted.`
                     : "No saved keys found. Enter a key and value to add one.";
             } catch (error) {
                 console.error("Game storage could not be read", error);
@@ -1748,7 +1798,52 @@
             }
         }
 
+        const fnafGameIds = new Set([
+            "fnaf-1", "fnaf-2", "fnaf-3", "fnaf-4", "fnaf-world",
+            "sister-location", "pizzeria-simulator", "ultimate-custom-night"
+        ]);
+        window.addEventListener("message", (event) => {
+            if (event.origin !== window.location.origin || event.source !== gameFrame.contentWindow) return;
+            const data = event.data;
+            if (!data || data.type !== "arcade:fnaf-game-selected" ||
+                !fnafGameIds.has(data.gameId) || typeof data.title !== "string") return;
+            activeGameId = data.gameId;
+            activeGameTitle = data.title;
+            activeGameStorageKeys = { localStorage: new Set(), sessionStorage: new Set() };
+            if (!document.getElementById("admin-view-game-data").hidden) refreshGameStorage();
+        });
+
+        window.addEventListener("storage", (event) => {
+            if (!activeGameFolder) return;
+            try {
+                const storageType = event.storageArea === window.localStorage
+                    ? "localStorage"
+                    : event.storageArea === window.sessionStorage ? "sessionStorage" : null;
+                if (!storageType) return;
+                const gamePath = new URL(gameFrame.contentWindow.location.href).pathname;
+                if (new URL(event.url).pathname !== gamePath) return;
+                if (event.key === null) {
+                    activeGameStorageKeys[storageType].clear();
+                    if (gameStorageType.value === storageType) refreshGameStorage();
+                    return;
+                }
+                activeGameStorageKeys[storageType].add(event.key);
+                if (gameStorageType.value !== storageType || !isAdmin) return;
+                let option = Array.from(gameStorageKeys.options).find((item) => item.value === event.key);
+                if (!option) {
+                    option = document.createElement("option");
+                    option.value = event.key;
+                    gameStorageKeys.append(option);
+                }
+                updateGameStorageOption(option, storageType);
+                filterGameStorageOptions();
+            } catch (error) {
+                console.warn("Game storage changes could not be highlighted", error);
+            }
+        });
+
         gameStorageType.addEventListener("change", refreshGameStorage);
+        gameStorageFilter.addEventListener("input", filterGameStorageOptions);
         gameStorageKeys.addEventListener("change", () => {
             if (!gameStorageKeys.value) return;
             try {
