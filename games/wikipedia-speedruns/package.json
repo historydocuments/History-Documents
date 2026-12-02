@@ -1,0 +1,23 @@
+{
+  "name": "wikipedia-speedruns",
+  "version": "1.0.0",
+  "dependencies": {
+    "canvas-confetti": "^1.5.1",
+    "chart.js": "^3.9.1",
+    "esbuild": "^0.15.18",
+    "moment": "^2.29.4",
+    "qrcode": "^1.5.4",
+    "tiny-glob": "^0.2.9",
+    "vue": "^2.7.10"
+  },
+  "scripts": {
+    "start": "node ./frontend/build.mjs -d",
+    "build": "node ./frontend/build.mjs -p",
+    "lint": "eslint ./frontend/static/js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wikispeedruns/wikipedia-speedruns.git"
+  },
+  "homepage": "https://github.com/wikispeedruns/wikipedia-speedruns#readme"
+}

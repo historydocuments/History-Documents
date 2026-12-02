@@ -449,7 +449,10 @@
     function startRoomChat(code) {
         clearChat();
         const chatQuery = query(ref(database, `classroomRoomChats/${code}`), limitToLast(50));
-        stopChatListener = onChildAdded(chatQuery, (snapshot) => addChatMessage(snapshot.val()), (error) => {
+        stopChatListener = onChildAdded(chatQuery, (snapshot) => {
+            if (activeRoomCode === code) addChatMessage(snapshot.val());
+        }, (error) => {
+            if (activeRoomCode !== code) return;
             console.error("Multiplayer room chat could not be loaded", error);
             if (isPermissionDenied(error)) {
                 roomChatPermissionMessage(code).then((message) => {
@@ -967,14 +970,19 @@
                 text: text.slice(0, 300),
                 createdAt: Date.now()
             });
-            $("chat-input").value = "";
-            $("chat-status").textContent = "";
+            if (activeRoomCode === roomCode) {
+                $("chat-input").value = "";
+                $("chat-status").textContent = "";
+            }
         } catch (error) {
             console.error("Multiplayer room chat message failed", error);
-            $("chat-status").textContent = isPermissionDenied(error)
+            const message = isPermissionDenied(error)
                 ? await roomChatPermissionMessage(roomCode)
                 : `Message could not be sent (${error.code || "Firebase error"}): ${error.message || "Check your connection and the Firebase room chat rules."}`;
-        } finally { $("chat-send").disabled = !activeRoomCode; }
+            if (activeRoomCode === roomCode) $("chat-status").textContent = message;
+        } finally {
+            if (activeRoomCode === roomCode) $("chat-send").disabled = false;
+        }
     });
 
     playerName.addEventListener("input", () => {

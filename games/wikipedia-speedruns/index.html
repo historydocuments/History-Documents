@@ -41,6 +41,14 @@
         .form-row { display: flex; gap: 8px; }
         .form-row input { flex: 1; min-width: 0; }
         .form-row button { flex: 0 0 auto; }
+        .mode-block { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+        .mode-block h3 { margin-bottom: 8px; }
+        .mode-block p { margin-bottom: 10px; }
+        #daily-route { color: var(--accent); font-weight: 700; }
+        .training-routes { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+        .training-route { width: 100%; text-align: left; }
+        .training-route strong, .training-route span { display: block; }
+        .training-route span { margin-top: 3px; color: var(--muted); font-size: .82rem; font-weight: 400; }
         .status { min-height: 1.4em; margin: 10px 0 0; color: var(--muted); overflow-wrap: anywhere; }
         .status.error { color: var(--danger); }
         .instructions { padding-left: 20px; color: var(--muted); line-height: 1.6; }
@@ -114,14 +122,27 @@
             <p id="lobby-status" class="status" role="status" aria-live="polite"></p>
         </div>
         <div class="panel">
-            <h2>How to play</h2>
-            <ol class="instructions">
-                <li>Choose a starting page and a destination page.</li>
-                <li>Follow article links in the built-in Wikipedia reader. Search and external links don't count as moves.</li>
-                <li>Reach the destination in as few clicks and as little time as possible.</li>
-                <li>For a race, create a room and send your friend its code or invite link. The clock starts when they join.</li>
-            </ol>
-            <p class="muted">Wikipedia article text and links load from the English Wikipedia API. A run can also be played solo.</p>
+            <h2>Quick Play</h2>
+            <p>Jump straight into a route between two random Wikipedia articles.</p>
+            <button id="random-run-button" type="button">Start a random run</button>
+            <section class="mode-block" aria-labelledby="daily-title">
+                <h3 id="daily-title">Daily prompt</h3>
+                <p id="daily-route"></p>
+                <button id="daily-run-button" class="secondary" type="button">Play today's prompt</button>
+            </section>
+            <section class="mode-block" aria-labelledby="training-title">
+                <h3 id="training-title">Training mode</h3>
+                <ul id="training-routes" class="training-routes"></ul>
+            </section>
+            <section class="mode-block" aria-labelledby="how-to-play-title">
+                <h3 id="how-to-play-title">How to play</h3>
+                <ol class="instructions">
+                    <li>Follow article links in the built-in Wikipedia reader. Search and external links don't count as moves.</li>
+                    <li>Reach the destination in as few clicks and as little time as possible.</li>
+                    <li>For Party Mode, create a room and send your friend its code or invite link. The clock starts when they join.</li>
+                </ol>
+                <p class="muted">Article text and links load from the English Wikipedia API. Solo runs work without multiplayer.</p>
+            </section>
         </div>
     </section>
     <section id="room" class="panel" hidden>
@@ -175,6 +196,20 @@
     const API_URL = "https://en.wikipedia.org/w/api.php";
     const ROOM_PATH = "wikipediaSpeedrunRooms";
     const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const DAILY_PROMPTS = [
+        { source: "Philosophy", target: "Chuck Norris" },
+        { source: "Earth", target: "Moon" },
+        { source: "New York City", target: "Statue of Liberty" },
+        { source: "Albert Einstein", target: "Nobel Prize" },
+        { source: "Computer", target: "Internet" },
+        { source: "United States", target: "Olympic Games" },
+        { source: "Solar System", target: "Mars" }
+    ];
+    const TRAINING_PROMPTS = [
+        { source: "Earth", target: "Moon", difficulty: "Easy" },
+        { source: "New York City", target: "Statue of Liberty", difficulty: "Easy" },
+        { source: "Philosophy", target: "Chuck Norris", difficulty: "Challenge" }
+    ];
     let database = null;
     let currentUid = null;
     let currentRoom = null;
@@ -287,6 +322,27 @@
             links: (page.links || []).map((link) => link.title).filter((link) => typeof link === "string"),
             continuation: result.continue && result.continue.plcontinue
         };
+    }
+
+    async function getRandomRoute() {
+        const parameters = new URLSearchParams({
+            action: "query",
+            format: "json",
+            list: "random",
+            rnnamespace: "0",
+            rnlimit: "2",
+            rnfilterredir: "nonredirects",
+            origin: "*"
+        });
+        const response = await fetch(`${API_URL}?${parameters}`);
+        if (!response.ok) throw new Error(`Wikipedia returned HTTP ${response.status}.`);
+        const result = await response.json();
+        if (result.error) throw new Error(result.error.info || "Wikipedia could not find random pages.");
+        const pages = result.query && result.query.random;
+        if (!Array.isArray(pages) || pages.length !== 2 || sameTitle(pages[0].title, pages[1].title)) {
+            throw new Error("Wikipedia did not return two different pages. Please try again.");
+        }
+        return { source: pages[0].title, target: pages[1].title };
     }
 
     function createCode() {
@@ -606,6 +662,12 @@
         updateFindResults();
     }
 
+    function startPrompt(prompt) {
+        $("source-title").value = prompt.source;
+        $("target-title").value = prompt.target;
+        $("solo-button").click();
+    }
+
     async function loadMoreLinks() {
         if (!currentArticle || !articleContinuation || loadingMoreLinks) return;
         const title = currentArticle.title;
@@ -731,6 +793,39 @@
         }
     }
 
+    const dailyPrompt = DAILY_PROMPTS[Math.floor(Date.now() / 86400000) % DAILY_PROMPTS.length];
+    $("daily-route").textContent = `${dailyPrompt.source} → ${dailyPrompt.target}`;
+    TRAINING_PROMPTS.forEach((prompt) => {
+        const item = document.createElement("li");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "secondary training-route";
+        const title = document.createElement("strong");
+        title.textContent = `${prompt.source} → ${prompt.target}`;
+        const detail = document.createElement("span");
+        detail.textContent = `${prompt.difficulty} · Start training run`;
+        button.append(title, detail);
+        button.addEventListener("click", () => startPrompt(prompt));
+        item.appendChild(button);
+        $("training-routes").appendChild(item);
+    });
+
+    $("random-run-button").addEventListener("click", async () => {
+        const button = $("random-run-button");
+        button.disabled = true;
+        setStatus($("lobby-status"), "Finding two random Wikipedia pages...");
+        try {
+            const route = await getRandomRoute();
+            openSoloRun(route.source, route.target);
+        } catch (error) {
+            console.error("Quick Play could not find a random route", error);
+            setStatus($("lobby-status"), error.message || "Could not start a random run.", true);
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    $("daily-run-button").addEventListener("click", () => startPrompt(dailyPrompt));
     $("solo-button").addEventListener("click", async () => {
         $("solo-button").disabled = true;
         setStatus($("lobby-status"), "Checking both Wikipedia pages...");

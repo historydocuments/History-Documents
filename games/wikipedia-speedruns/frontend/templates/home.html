@@ -1,0 +1,315 @@
+{% extends 'base.html' %}
+
+{% block head %}
+<script defer type="module" src="{{url_for('static', filename='js-build/home.js') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/vue@2"></script>
+
+<!-- jQuery -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js" integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4=" crossorigin="anonymous"></script>
+
+<!-- add after bootstrap.min.css -->
+<link
+  rel="stylesheet"
+  href="https://cdn.rawgit.com/afeld/bootstrap-toc/v1.0.1/dist/bootstrap-toc.min.css"
+/>
+<!-- add after bootstrap.min.js or bootstrap.bundle.min.js -->
+<script src="https://cdn.rawgit.com/afeld/bootstrap-toc/v1.0.1/dist/bootstrap-toc.min.js"></script>
+
+<!-- Donation -->
+<script type="text/javascript" defer src="https://donorbox.org/install-popup-button.js"></script>
+<script>window.DonorBox = { widgetLinkClassName: 'custom-dbox-popup' }</script>
+
+<link rel= "stylesheet" type= "text/css" href="{{url_for('static', filename='stylesheets/home.css')}}">
+
+<style>
+    [v-cloak] { display: none }
+
+    /* Tooltip */
+
+    .custom-tooltip {
+        display: none;
+        margin-left: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="row" id="app">
+    <div>
+        <h3 class="mb-4">Welcome<span v-cloak v-if="username"> back</span> to Wikipedia Speedruns<span  v-cloak v-if="username">, [[username]]</span>!</h3>
+
+        <!---->
+        <div class="alert alert-info" v-cloak role="alert" v-if="new Date() < new Date('2023-01-31')">
+            We've noticed some users have been editing articles on Wikipedia to add links. <b>These edits no longer affect our site.</b> Each article
+            will be based on a snapshot of the Wikipedia article from before the prompt is created.
+        </div>
+
+        <div class="alert alert-info" v-cloak role="alert">
+            <b>NEW FEATURE!</b> Submit a sprint or marathon prompt for the community to try <a href="/contribute">here</a>!
+        </div>
+
+        <div class="alert alert-warning" v-cloak role="alert" v-html="streakText" v-if="loggedIn && streakText"></div>
+
+        <p>🏁 <b>Explore the world's largest encyclopedia with lightning speed!</b> Start from one Wikipedia page and navigate to the goal page as fast as you can!</p>
+            
+        <p>Remember, luck is king, so put on your lucky hat, grab your lucky socks, and let the games begin!</p>
+
+        <p>First time? Play the <a href="/play/tutorial">tutorial</a>.</p>
+
+        <p>Try our new prompt generator <a href="/generator">here</a>.</p>
+
+        <template v-cloak>
+            <p v-if="loggedIn === true && lobbies.length > 0">
+                See your active lobbies <a href="#user-lobbies">here</a> or <a href="/lobby/create">create a new private lobby</a>.
+            </p>
+            <p v-if="loggedIn === true && lobbies.length == 0">
+                Playing with friends? Create a new private lobby <a href="/lobby/create">here</a>
+            </p>
+            <p v-if="loggedIn === false">
+                <a href="/login">Log in</a>/<a href="/register">Register</a> to create a new private lobby and play with your friends!
+            </p>
+        </template>
+    </div>
+
+    <hr class="my-4">
+
+    <!-- sidebar, which will move to the top on a small screen -->
+    <div class="col-sm-3">
+        <nav id="toc" data-toggle="toc" class="sticky-top"></nav>
+    </div>
+    <!-- main content area -->
+    <div class="col-sm-9">
+
+        <div id="quick-play" class="card">
+            <div class="alert alert-info my-0" role="alert">
+                <h5 class="my-0">Quick Play</h5>
+                Wondering what could possibly link Philosophy to Chuck Norris? Stop wondering and find out yourself!
+            </div>
+            <div class="card-body">
+                <custom-play/>
+            </div>
+        </div>
+
+        <hr class="my-4">
+
+        <div class="card">
+            <div class="alert alert-info my-0" role="alert">
+                <h5 class="my-0">Prompt of the Day</h5>
+                <template v-if="loggedIn === true">
+                    Play today’s prompt to build your streak! 🔥
+                </template>
+                <template v-else>
+                    <b><a href="/login" class="no-color">Log in</a></b> to play today’s prompt and start your streak! 🔥
+                </template>
+            </div>
+            <div class="card-body table-responsive">
+                <template v-if="dailyPrompts.length > 0">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th scope="col">Prompt #</th>
+                                <th scope="col">Starting Article</th>
+                                <th scope="col">Source</th>
+                                <th class="text-center"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="prompt in dailyPrompts" v-cloak>
+                                <td>[[prompt.prompt_id]]</span><span v-if="loggedIn"> (<a v-bind:href="'/play/' + prompt.prompt_id">play</a>)</span></td>
+
+                                <td>[[prompt.start]]</td>
+                                <td>
+                                    <template v-if="prompt.username">
+                                        <small>Community</small>
+                                    </template>
+                                    <template v-else class="text-muted">
+                                        <small>Official</small>
+                                    </template>
+                                </td>
+                                <td class="text-center">
+                                    <template v-if="prompt.played">
+                                        <a v-bind:href="'/leaderboard/' + prompt.prompt_id">Results</a>
+                                    </template>
+                                    <template v-else>
+                                        <span title="Play to see results" style="cursor: help;">-</span>
+                                    </template>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </template>
+                <template v-else>
+                    Don’t see anything? Shoot us a message on <a href="https://discord.gg/mNYeB9c9db" target="_blank">Discord</a> or via <a href="mailto:support@wikispeedruns.com">email</a> and we’ll fix that right away!
+                </template>
+            </div>
+            <div v-cloak class="card-footer text-muted">
+                <span v-if="dailyPrompts.length > 0 && timeLeft">New prompt in T-[[timeLeft]]. </span>Submit a prompt idea <a href="/contribute">here</a>!
+            </div>
+
+        </div>
+
+        <hr class="my-4">
+
+        <div class="card">
+            <div class="alert alert-info my-0" role="alert">
+                <h5 class="my-0">Training Mode</h5>
+                Can’t wait until tomorrow? Have a go at some of our classics.
+            </div>
+            <div class="card-body table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th scope="col">Prompt #</th>
+                            <th scope="col">Starting Article</th>
+                            <th scope="col">Source</th>
+                            <th class="text-center"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="prompt in activePrompts" v-cloak>
+                            <td>
+                                [[prompt.prompt_id]] (<a v-bind:href="'/play/' + prompt.prompt_id">play</a>)
+                            </td>
+                            <td>[[prompt.start]]</td>
+                            <td>
+                                <template v-if="prompt.username">
+                                    <small>Community</small>
+                                </template>
+                                <template v-else class="text-muted">
+                                    <small>Official</small>
+                                </template>
+                            </td>
+                            <td class="text-center">
+                                <template v-if="prompt.played">
+                                    <a v-bind:href="'/leaderboard/' + prompt.prompt_id">Results</a>
+                                </template>
+                                <template v-else>
+                                    <span title="Play to see results" style="cursor: help;">-</span>
+                                </template>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer text-muted">
+                Feeling lucky? Try a <b><a href="/random" class="no-color">random prompt</a></b> or check out our <b><a href="/archive" class="no-color">archive</a></b>.
+            </div>
+        </div>
+
+        <hr class="my-4">
+
+        <marathon-prompts v-bind:prompts="marathonPrompts" v-bind:username="username"></marathon-prompts>
+
+        <hr class="my-4">
+
+        <div class="card" id="user-lobbies">
+            <div class="alert alert-info my-0" role="alert">
+                <h5 class="my-0">Party Mode</h5>
+                Play with friends—anytime, anywhere!
+                <template v-if="loggedIn === false">
+                    <b><a href="/login" class="no-color">Log in</a></b> to create a new private lobby.
+                </template>
+                <template v-else>
+                    Create a <b><a href="/lobby/create" class="no-color">new private lobby</a></b> or join an existing one.
+                </template>
+            </div>
+            <div class="card-body table-responsive" v-if="loggedIn === true">
+                <template v-if="lobbies.length > hiddenLobbies">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th scope="col">Name</th>
+                                <th scope="col">Date Created</th>
+                                <th scope="col"># of Prompts</th>
+                                <th scope="col">Owner</th>
+                                <th class="text-center"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="lobby in lobbies" v-cloak>
+                                <template v-if="!lobby.isHidden">
+                                    <td>
+                                        <a v-bind:href="'/lobby/' + lobby.lobby_id">
+                                            <template v-if="lobby.name">[[lobby.name]]</template><template v-else>Lobby [[lobby.lobby_id]]</template>
+                                        </a>
+                                        <span v-if="lobby.desc" style="cursor: help;" :title="lobby.desc">ⓘ</span>
+                                    </td>
+                                    <td>[[getDate(lobby.create_date)]]</td>
+                                    <td>[[lobby.n_prompts]]</td>
+                                    <td  class="align-middle">
+                                        <span v-if="lobby.owner == 1"><i class="bi bi-check-lg"></i></span>
+                                        <span v-else>-</span>
+                                    </td>
+                                    <td class="text-center text-nowrap" >
+                                        <button v-bind:id="'custom-tooltip-'+lobby.lobby_id" v-on:click="copyInvite(lobby)" type="button" class="btn btn-default px-0 py-0" style="font-size: 12px !important">- Copy invite -</button>
+                                    </td>
+                                </template>
+                            </tr>
+                        </tbody>
+                    </table>
+                </template>
+                <template v-else>
+                    You don’t have any existing lobbies.
+                </template>
+            </div>
+            <div class="card-footer text-muted" v-if="loggedIn === true">
+                Copy the invite link and share it with your friends to get started.
+            </div>
+        </div>
+    </div>
+
+    <hr class="mt-4">
+
+<!-- 
+    <div style="display: flex" class="mt-4 justify-content-center">
+        <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7979604395342950"
+        crossorigin="anonymous"></script>
+        <ins class="adsbygoogle"
+                style="display:inline-block;width:728px;height:90px"
+                data-ad-client="ca-pub-7979604395342950"
+                data-ad-slot="8598768024"></ins>
+        <script>
+                (adsbygoogle = window.adsbygoogle || []).push({});
+        </script>
+
+    </div>
+    <div class="text-center">
+        <small><a href="/about#ads">Viewing these ads supports us and the Wikimedia Foundation!</a></small>
+    </div>
+-->
+
+    <div class="social-menu justify-content-center mb-3">
+        <a href="https://discord.gg/mNYeB9c9db" target="_blank">
+            <button type="button" class="btn">
+                <i class="bi bi-discord"></i>
+            </button>
+        </a>
+
+        <a href="https://twitter.com/WikiSpeedruns" target="_blank">
+            <button type="button" class="btn">
+                <i class="bi bi-twitter"></i>
+            </button>
+        </a>
+
+        <a href="https://github.com/wikispeedruns/wikipedia-speedruns" target="_blank">
+            <button type="button" class="btn">
+                <i class="bi bi-github"></i>
+            </button>
+        </a>
+
+        <a class="custom-dbox-popup" href="https://donorbox.org/buy-us-a-coffee-9">
+            <button type="button" class="btn">
+                <i class="bi bi-box2-heart-fill"></i>
+            </button>
+        </a>
+
+        <a href="mailto:support@wikispeedruns.com" target="_blank">
+            <button type="button" class="btn">
+                <i class="bi bi-envelope-fill"></i>
+            </button>
+        </a>
+    </div>
+</div>
+
+{% endblock %}

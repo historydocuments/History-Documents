@@ -1,0 +1,13 @@
+env
+
+__pycache__
+*.pyc
+
+config/prod.json
+
+node_modules
+frontend/static/js-build
+static/js-build
+
+.DS_Store
+.vscode

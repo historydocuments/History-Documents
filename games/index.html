@@ -206,6 +206,25 @@
 
         .chat-link { display: inline-block; margin: 0 0 24px; padding: 9px 15px; border: 1px solid var(--primary); border-radius: 6px; color: var(--primary); text-decoration: none; font-weight: 700; }
         .chat-link:hover { background: var(--primary); color: #000; }
+        #viewer-chat-open { position: absolute; top: 14px; right: 14px; z-index: 3; min-height: 42px; padding: 0 14px; border: 1px solid #ffffff38; border-radius: 6px; background: #101713ed; color: #f2f5f2; font: inherit; font-weight: 750; cursor: pointer; }
+        #viewer-chat-open:hover { border-color: var(--primary); }
+        .chat-heading-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .chat-close { display: none; min-height: 34px; padding: 0 10px; border: 1px solid var(--chat-line); border-radius: 5px; background: #111713; color: var(--text); font: inherit; cursor: pointer; }
+        body.game-chat-open #community-chat { position: fixed; top: 14px; right: 14px; bottom: 14px; z-index: 20001; display: flex; width: min(460px, calc(100vw - 28px)); max-width: none; flex-direction: column; margin: 0; overflow: hidden; box-shadow: 0 16px 60px #000d; }
+        body.game-chat-open .chat-heading { display: flex; flex-direction: column; padding: 14px 14px 0; }
+        body.game-chat-open .chat-heading-row { width: 100%; }
+        body.game-chat-open .chat-heading p { font-size: .82rem; }
+        body.game-chat-open .chat-close { display: inline-flex; align-items: center; }
+        body.game-chat-open .chat-panel-head { padding: 10px 14px; }
+        body.game-chat-open .chat-account { max-height: 145px; overflow-y: auto; }
+        body.game-chat-open .account-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; padding: 8px; }
+        body.game-chat-open .account-controls input { grid-column: 1 / -1; }
+        body.game-chat-open .account-controls button { min-height: 36px; }
+        body.game-chat-open .account-status { padding: 0 8px 8px; }
+        body.game-chat-open .chat-messages { height: auto; min-height: 100px; flex: 1; padding: 12px; }
+        body.game-chat-open .chat-composer { grid-template-columns: minmax(0, .65fr) minmax(0, 1fr) auto; gap: 6px; padding: 8px; }
+        body.game-chat-open .chat-composer input, body.game-chat-open .chat-composer button { min-height: 40px; }
+        body.game-chat-open .chat-composer button { padding: 0 10px; }
 
         #community-chat {
             --chat-panel: #1b241e;
@@ -526,6 +545,7 @@
             <a id="game-open-direct" class="viewer-open-direct viewer-toolbar-action" target="_blank" rel="noopener">Open separately</a>
             <button id="viewer-admin-open" class="admin-open viewer-toolbar-action" type="button" aria-controls="admin-panel" hidden>Admin</button>
         </div>
+        <button id="viewer-chat-open" type="button" aria-controls="community-chat" aria-expanded="false">Community chat</button>
         <p id="viewer-hint" class="viewer-hint">Toolbar visibility can be changed in Arcade Settings. In Press ` mode, press ` to show or hide it. Browser Back also exits the game.</p>
     </section>
     <section id="quick-iframe-overlay" role="dialog" aria-label="Quick page overlay" aria-modal="true" hidden>
@@ -544,7 +564,10 @@
 
     <section id="community-chat" aria-labelledby="chat-title">
         <div class="chat-heading">
-            <h2 id="chat-title">Community chat</h2>
+            <div class="chat-heading-row">
+                <h2 id="chat-title">Community chat</h2>
+                <button id="chat-close" class="chat-close" type="button">Close</button>
+            </div>
             <p>No login required. Pick a name and start chatting as a guest. Create an account only if you want to save your name for next time.</p>
         </div>
         <div class="chat-panel-head">
@@ -748,7 +771,7 @@
 
     <script src="games-list.js"></script>
     <script>
-        const BUILD_VERSION = "2026.12.02.2";
+        const BUILD_VERSION = "2026.12.02.3";
         let allGames = [];
         const hosts = [
             { id: 'link-netlify', url: 'https://app.netlify.com/drop/' },
@@ -790,6 +813,7 @@
         const gameView = document.getElementById('game-view');
         const gameFrame = document.getElementById('game-frame');
         const gameOpenDirect = document.getElementById('game-open-direct');
+        const viewerChatOpen = document.getElementById('viewer-chat-open');
         const frameLoading = document.getElementById('frame-loading');
         const frameLoadFallback = document.getElementById('frame-load-fallback');
         const viewerHint = document.getElementById('viewer-hint');
@@ -804,6 +828,17 @@
         let quickIframeConfig = null;
         let quickIframeRecording = false;
         let quickIframeReturnFocus = null;
+
+        function setGameChatVisible(visible, restoreFocus = false) {
+            const shouldShow = visible && !gameView.hidden;
+            document.body.classList.toggle('game-chat-open', shouldShow);
+            viewerChatOpen.setAttribute('aria-expanded', String(shouldShow));
+            if (shouldShow) {
+                document.querySelector('#chat-composer input[name="text"]').focus();
+            } else if (restoreFocus && !gameView.hidden) {
+                viewerChatOpen.focus();
+            }
+        }
 
         function readPreference(key, fallback) {
             try {
@@ -1177,6 +1212,7 @@
         }
 
         function showGame(game) {
+            setGameChatVisible(false);
             const loadId = ++activeGameLoad;
             activeGameFolder = game.folder;
             activeGameId = game.folder;
@@ -1219,6 +1255,7 @@
         }
 
         function closeGame() {
+            setGameChatVisible(false);
             activeGameLoad += 1;
             clearTimeout(frameLoadTimer);
             clearTimeout(frameReadyTimer);
@@ -1236,6 +1273,13 @@
 
         gameFrame.addEventListener('load', () => {
             if (gameFrame.src === 'about:blank') frameLoading.hidden = true;
+        });
+        viewerChatOpen.addEventListener('click', () => setGameChatVisible(true));
+        document.getElementById('chat-close').addEventListener('click', () => setGameChatVisible(false, true));
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && document.body.classList.contains('game-chat-open')) {
+                setGameChatVisible(false, true);
+            }
         });
         document.getElementById('viewer-back').addEventListener('click', () => {
             const hasGameHistoryEntry = history.state && history.state.arcadeGame;
