@@ -38,7 +38,7 @@ jobs:
           npm test --prefix games/krillion/krillion
           node --test games/krillion/noillirk/*.test.js
           cd games/krillion
-          ./build.sh
+          sh ./build.sh
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
