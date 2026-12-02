@@ -167,6 +167,7 @@
         .viewer-back { position: relative; border: 0; background: var(--primary); color: #07150e; }
         .viewer-toolbar-action { transition: opacity 0.18s ease, visibility 0.18s ease; }
         .viewer-open-direct { display: inline-flex; align-items: center; min-height: 42px; padding: 0 12px; border: 1px solid #ffffff38; border-radius: 6px; background: #101713d9; color: #f2f5f2; font-size: 0.82rem; font-weight: 700; text-decoration: none; }
+        .viewer-controls .admin-open { background-color: #282417; color: #f2d77f; opacity: 1; box-shadow: 0 2px 8px #000c; }
         .viewer-open-direct:hover { border-color: var(--primary); }
         .viewer-hint {
             position: absolute; top: 17px; right: 16px; z-index: 1; max-width: min(420px, calc(100vw - 32px));
@@ -744,7 +745,7 @@
 
     <script src="games-list.js"></script>
     <script>
-        const BUILD_VERSION = "2026.10.13.1";
+        const BUILD_VERSION = "2026.12.02.1";
         let allGames = [];
         const hosts = [
             { id: 'link-netlify', url: 'https://app.netlify.com/drop/' },
@@ -1013,7 +1014,7 @@
             const savedTheme = readPreference('arcade-theme', 'emerald');
             const savedToolbarMode = readPreference('arcade-toolbar', readPreference('arcade-back-button', 'on'));
             const theme = ['emerald', 'ocean', 'ember', 'custom'].includes(savedTheme) ? savedTheme : 'emerald';
-            const toolbarMode = ['on', 'hover', 'off'].includes(savedToolbarMode) ? savedToolbarMode : 'on';
+            const toolbarMode = ['on', 'hover', 'key', 'off'].includes(savedToolbarMode) ? savedToolbarMode : 'on';
             const customColors = loadCustomThemeColors();
 
             Object.entries(customThemeColorInputs).forEach(([key, input]) => { input.value = customColors[key]; });
