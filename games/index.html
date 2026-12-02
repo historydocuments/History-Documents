@@ -121,7 +121,7 @@
         .theme-color-control { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; color: #dce8df; font-size: 0.78rem; }
         .theme-color-control input { width: 42px; height: 34px; padding: 2px; border: 1px solid #354139; border-radius: 5px; background: #101713; cursor: pointer; }
         .theme-reset { min-height: 36px; margin-top: 10px; padding: 0 10px; border: 1px solid #354139; border-radius: 5px; background: transparent; color: #dce8df; font: inherit; font-size: 0.76rem; cursor: pointer; }
-        .back-mode-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border: 1px solid #354139; border-radius: 8px; background: #0e1410; }
+        .back-mode-options { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; border: 1px solid #354139; border-radius: 8px; background: #0e1410; }
         .back-mode-option { position: relative; display: grid; min-height: 40px; place-items: center; border: 1px solid transparent; border-radius: 5px; color: #c0cec4; font-size: 0.78rem; cursor: pointer; }
         .back-mode-option:has(input:checked) { background: #24342a; color: #f3fff6; }
         .settings-panel-note { margin: 24px 0 0; color: #9eaea3; font-size: 0.78rem; }
@@ -179,6 +179,7 @@
             100% { opacity: 0; visibility: hidden; }
         }
         body[data-toolbar="hover"] .viewer-controls:not(:hover):not(:focus-within) .viewer-toolbar-action:not([hidden]) { opacity: 0; pointer-events: none; }
+        body[data-toolbar="key"]:not([data-toolbar-visible="true"]) .viewer-toolbar-action:not([hidden]) { display: none; }
         body[data-toolbar="off"] .viewer-toolbar-action { display: none; }
         button:focus-visible, .settings-dialog input:focus-visible, select:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
         /* Hide content until script decides what to show */
@@ -427,8 +428,10 @@
                 <div class="back-mode-options">
                     <label class="back-mode-option"><input type="radio" name="toolbar-mode" value="on"><span>On</span></label>
                     <label class="back-mode-option"><input type="radio" name="toolbar-mode" value="hover"><span>On hover</span></label>
+                    <label class="back-mode-option"><input type="radio" name="toolbar-mode" value="key"><span>Press `</span></label>
                     <label class="back-mode-option"><input type="radio" name="toolbar-mode" value="off"><span>Off</span></label>
                 </div>
+                <p class="settings-panel-note">In game mode, press ` to show or hide the toolbar.</p>
             </fieldset>
             <fieldset class="settings-group">
                 <legend>Quick page overlay</legend>
@@ -520,7 +523,7 @@
             <a id="game-open-direct" class="viewer-open-direct viewer-toolbar-action" target="_blank" rel="noopener">Open separately</a>
             <button id="viewer-admin-open" class="admin-open viewer-toolbar-action" type="button" aria-controls="admin-panel" hidden>Admin</button>
         </div>
-        <p id="viewer-hint" class="viewer-hint">Toolbar visibility can be changed in Arcade Settings. Browser Back also exits the game.</p>
+        <p id="viewer-hint" class="viewer-hint">Toolbar visibility can be changed in Arcade Settings. In Press ` mode, press ` to show or hide it. Browser Back also exits the game.</p>
     </section>
     <section id="quick-iframe-overlay" role="dialog" aria-label="Quick page overlay" aria-modal="true" hidden>
         <iframe id="quick-iframe" title="Quick page" allow="fullscreen *; autoplay *" referrerpolicy="no-referrer"></iframe>
@@ -584,6 +587,7 @@
                 <button id="admin-tab-broadcast" class="admin-tab" type="button" role="tab" aria-selected="true" aria-controls="admin-view-broadcast">Broadcast</button>
                 <button id="admin-tab-appearance" class="admin-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-view-appearance" tabindex="-1">Appearance</button>
                 <button id="admin-tab-operations" class="admin-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-view-operations" tabindex="-1">Operations</button>
+                <button id="admin-tab-game-data" class="admin-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-view-game-data" tabindex="-1">Game data</button>
                 <button id="admin-tab-fun" class="admin-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-view-fun" tabindex="-1">Fun</button>
             </nav>
             <div class="admin-grid">
@@ -684,6 +688,37 @@
                     <p>Request connected visitors to reload the latest published version. Active games may be interrupted.</p>
                     <button id="force-refresh-button" class="admin-secondary" type="button" disabled>Refresh all visitors</button>
                 </section>
+                <section id="admin-view-game-data" class="admin-section" role="tabpanel" aria-labelledby="admin-tab-game-data" tabindex="0" hidden>
+                    <h3 id="game-data-title">Game data</h3>
+                    <p>Edit local or session storage for the game currently open in the viewer. Storage is shared by pages on this site, and games hosted on another origin cannot be edited here because of browser security restrictions.</p>
+                    <div class="admin-settings-grid">
+                        <label class="admin-setting" for="game-storage-type">
+                            Storage type
+                            <select id="game-storage-type" disabled>
+                                <option value="localStorage">Local storage</option>
+                                <option value="sessionStorage">Session storage</option>
+                            </select>
+                        </label>
+                        <label class="admin-setting" for="game-storage-keys">
+                            Saved keys
+                            <select id="game-storage-keys" size="5" disabled aria-label="Saved game storage keys"></select>
+                        </label>
+                    </div>
+                    <form id="game-storage-form" class="admin-controls">
+                        <label class="admin-setting" for="game-storage-key">Key
+                            <input id="game-storage-key" type="text" maxlength="512" autocomplete="off" disabled required>
+                        </label>
+                        <label class="admin-setting" for="game-storage-value">Value
+                            <textarea id="game-storage-value" rows="6" disabled></textarea>
+                        </label>
+                        <div class="admin-actions">
+                            <button id="game-storage-save" class="admin-primary" type="submit" disabled>Save value</button>
+                            <button id="game-storage-delete" class="admin-secondary" type="button" disabled>Delete key</button>
+                            <button id="game-storage-refresh" class="admin-secondary" type="button" disabled>Refresh keys</button>
+                        </div>
+                    </form>
+                    <p id="game-storage-status" class="site-control-status" role="status" aria-live="polite">Open a game to view its saved data.</p>
+                </section>
                 <section id="admin-view-fun" class="admin-section" role="tabpanel" aria-labelledby="admin-tab-fun" tabindex="0" hidden>
                     <h3 id="fun-title">Arcade fun</h3>
                     <p>Kick off a surprise game, send a game to everyone currently on the arcade, or celebrate with confetti.</p>
@@ -757,6 +792,7 @@
         let frameLoadTimer;
         let frameReadyTimer;
         let activeGameLoad = 0;
+        let activeGameFolder = null;
         let quickIframeHotkey = null;
         let quickIframeConfig = null;
         let quickIframeRecording = false;
@@ -1014,8 +1050,22 @@
 
         toolbarModeRadios.forEach((radio) => radio.addEventListener('change', () => {
             document.body.dataset.toolbar = radio.value;
+            document.body.dataset.toolbarVisible = 'false';
             savePreference('arcade-toolbar', radio.value);
         }));
+
+        function handleViewerToolbarHotkey(event) {
+            if (document.body.dataset.toolbar !== 'key' || gameView.hidden || event.code !== 'Backquote' ||
+                event.repeat || event.ctrlKey || event.altKey || event.metaKey || document.querySelector('dialog[open]')) return;
+            const target = event.target;
+            if (target && typeof target.closest === 'function' &&
+                target.closest('input, textarea, select, [contenteditable="true"]')) return;
+            event.preventDefault();
+            event.stopPropagation();
+            document.body.dataset.toolbarVisible = document.body.dataset.toolbarVisible === 'true' ? 'false' : 'true';
+        }
+
+        document.addEventListener('keydown', handleViewerToolbarHotkey, true);
 
         async function checkSiteStatus() {
             const statusPromises = hosts.map(async (host) => {
@@ -1121,18 +1171,26 @@
 
         function showGame(game) {
             const loadId = ++activeGameLoad;
+            activeGameFolder = game.folder;
             clearTimeout(frameLoadTimer);
             clearTimeout(frameReadyTimer);
             document.body.classList.add('is-playing-game');
+            document.body.dataset.toolbarVisible = 'false';
             frameLoading.hidden = false;
             frameLoadFallback.hidden = true;
             gameFrame.onload = () => {
                 if (loadId !== activeGameLoad) return;
+                try {
+                    gameFrame.contentWindow.addEventListener('keydown', handleViewerToolbarHotkey, true);
+                } catch (error) {
+                    console.warn("The toolbar hotkey could not be attached to this game frame", error);
+                }
                 clearTimeout(frameReadyTimer);
                 frameReadyTimer = setTimeout(() => {
                     if (loadId === activeGameLoad) frameLoading.hidden = true;
                     frameReadyTimer = null;
                 }, 3000);
+                if (document.getElementById("admin-view-game-data").hidden === false) refreshGameStorage();
             };
             gameOpenDirect.href = new URL(`${game.folder}/index.html`, window.location.href).href;
             gameFrame.title = game.title;
@@ -1154,7 +1212,9 @@
             clearTimeout(frameLoadTimer);
             clearTimeout(frameReadyTimer);
             document.body.classList.remove('is-playing-game');
+            document.body.dataset.toolbarVisible = 'false';
             gameView.hidden = true;
+            activeGameFolder = null;
             frameLoading.hidden = true;
             frameLoadFallback.hidden = true;
             gameFrame.src = 'about:blank';
@@ -1314,6 +1374,15 @@
         const announcementText = document.getElementById("announcement-text");
         const partyLayer = document.getElementById("party-layer");
         const adminTabs = Array.from(document.querySelectorAll(".admin-tab"));
+        const gameStorageType = document.getElementById("game-storage-type");
+        const gameStorageKeys = document.getElementById("game-storage-keys");
+        const gameStorageForm = document.getElementById("game-storage-form");
+        const gameStorageKey = document.getElementById("game-storage-key");
+        const gameStorageValue = document.getElementById("game-storage-value");
+        const gameStorageSave = document.getElementById("game-storage-save");
+        const gameStorageDelete = document.getElementById("game-storage-delete");
+        const gameStorageRefresh = document.getElementById("game-storage-refresh");
+        const gameStorageStatus = document.getElementById("game-storage-status");
         const funRandomButton = document.getElementById("admin-random-game");
         const funConfettiButton = document.getElementById("admin-confetti-burst");
         const forceGameSelect = document.getElementById("force-game-select");
@@ -1562,6 +1631,7 @@
                 item.tabIndex = selected ? 0 : -1;
                 document.getElementById(item.getAttribute("aria-controls")).hidden = !selected;
             });
+            if (tab.id === "admin-tab-game-data") refreshGameStorage();
             if (focus) tab.focus();
         }
 
@@ -1608,6 +1678,13 @@
             sitePasscodeInput.disabled = !enabled;
             sitePasscodeSave.disabled = !enabled;
             sitePasscodeClear.disabled = !enabled;
+            gameStorageType.disabled = !enabled;
+            gameStorageKeys.disabled = !enabled;
+            gameStorageKey.disabled = !enabled;
+            gameStorageValue.disabled = !enabled;
+            gameStorageSave.disabled = !enabled;
+            gameStorageDelete.disabled = !enabled;
+            gameStorageRefresh.disabled = !enabled;
             funRandomButton.disabled = !enabled;
             funConfettiButton.disabled = !enabled;
             forceGameSelect.disabled = !enabled || forceGameSelect.options.length === 0;
@@ -1616,6 +1693,110 @@
             chatUnbanSubmit.disabled = !enabled;
             refreshMessageModerationControls();
         }
+
+        function getActiveGameStorage() {
+            if (!isAdmin) throw new Error("Admin access is required to edit game data.");
+            if (!activeGameFolder || gameView.hidden || !gameFrame.contentWindow) {
+                throw new Error("Open a game in the viewer first.");
+            }
+
+            let storageWindow = gameFrame.contentWindow;
+            if (activeGameFolder === "fnaf-games") {
+                const archiveFrame = storageWindow.document.querySelector("#stage iframe");
+                if (!archiveFrame) {
+                    throw new Error("Launch an FNAF game first. Its saved data is hosted on another website.");
+                }
+                try {
+                    if (archiveFrame.contentWindow.location.origin !== window.location.origin) {
+                        throw new Error("FNAF games are hosted on another website, so browser security prevents editing their saved data here.");
+                    }
+                    storageWindow = archiveFrame.contentWindow;
+                } catch (error) {
+                    if (error instanceof DOMException || error && error.name === "SecurityError") {
+                        throw new Error("FNAF games are hosted on another website, so browser security prevents editing their saved data here.");
+                    }
+                    throw error;
+                }
+            }
+            return storageWindow[gameStorageType.value];
+        }
+
+        function refreshGameStorage() {
+            if (!isAdmin) return;
+            gameStorageKeys.replaceChildren();
+            gameStorageKey.value = "";
+            gameStorageValue.value = "";
+            try {
+                const storage = getActiveGameStorage();
+                for (let index = 0; index < storage.length; index += 1) {
+                    const key = storage.key(index);
+                    if (key === null) continue;
+                    const option = document.createElement("option");
+                    option.value = key;
+                    option.textContent = key;
+                    gameStorageKeys.append(option);
+                }
+                gameStorageStatus.classList.remove("error");
+                gameStorageStatus.textContent = storage.length
+                    ? `${storage.length} saved ${storage.length === 1 ? "key" : "keys"} found. Select a key or enter a new one.`
+                    : "No saved keys found. Enter a key and value to add one.";
+            } catch (error) {
+                console.error("Game storage could not be read", error);
+                gameStorageStatus.classList.add("error");
+                gameStorageStatus.textContent = error.message || "Game storage could not be read.";
+            }
+        }
+
+        gameStorageType.addEventListener("change", refreshGameStorage);
+        gameStorageKeys.addEventListener("change", () => {
+            if (!gameStorageKeys.value) return;
+            try {
+                const storage = getActiveGameStorage();
+                gameStorageKey.value = gameStorageKeys.value;
+                gameStorageValue.value = storage.getItem(gameStorageKeys.value) || "";
+                gameStorageStatus.classList.remove("error");
+                gameStorageStatus.textContent = "Edit the value, then save it to this game's storage.";
+            } catch (error) {
+                console.error("Game storage value could not be loaded", error);
+                gameStorageStatus.classList.add("error");
+                gameStorageStatus.textContent = error.message || "The selected game data could not be loaded.";
+            }
+        });
+        gameStorageForm.addEventListener("submit", (event) => {
+            event.preventDefault();
+            const key = gameStorageKey.value;
+            const value = gameStorageValue.value;
+            if (!isAdmin || !key.trim()) return;
+            try {
+                const storage = getActiveGameStorage();
+                storage.setItem(key, value);
+                refreshGameStorage();
+                gameStorageKey.value = key;
+                gameStorageValue.value = value;
+                gameStorageKeys.value = key;
+                gameStorageStatus.classList.remove("error");
+                gameStorageStatus.textContent = "Game data saved. Reload the game if it does not update immediately.";
+            } catch (error) {
+                console.error("Game storage could not be saved", error);
+                gameStorageStatus.classList.add("error");
+                gameStorageStatus.textContent = error.message || "Game data could not be saved.";
+            }
+        });
+        gameStorageDelete.addEventListener("click", () => {
+            const key = gameStorageKey.value;
+            if (!isAdmin || !key || !window.confirm(`Delete the saved game data for "${key}"?`)) return;
+            try {
+                getActiveGameStorage().removeItem(key);
+                refreshGameStorage();
+                gameStorageStatus.classList.remove("error");
+                gameStorageStatus.textContent = "Saved game data deleted.";
+            } catch (error) {
+                console.error("Game storage key could not be deleted", error);
+                gameStorageStatus.classList.add("error");
+                gameStorageStatus.textContent = error.message || "Game data could not be deleted.";
+            }
+        });
+        gameStorageRefresh.addEventListener("click", refreshGameStorage);
 
         function applySiteControls(settings) {
             currentSiteControls = settings;

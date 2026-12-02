@@ -52,10 +52,11 @@
         .selected-game h2 { margin: 0; font-size: 1.15rem; }
         .selected-game p { margin: 4px 0 0; color: var(--muted); font-size: 0.8rem; }
         .player-actions { display: flex; align-items: end; gap: 8px; }
-        .launch-button, .fullscreen-button { min-height: 42px; padding: 0 15px; border-radius: 5px; font-weight: 800; cursor: pointer; }
-        .launch-button { border: 0; background: var(--accent); color: #fff; }
+        .launch-button, .preview-button, .fullscreen-button { min-height: 42px; padding: 0 15px; border-radius: 5px; font-weight: 800; cursor: pointer; }
+        .launch-button { display: inline-flex; align-items: center; border: 0; background: var(--accent); color: #fff; text-decoration: none; }
         .launch-button:hover { background: #ff695b; }
-        .launch-button:disabled { opacity: 0.6; cursor: wait; }
+        .preview-button { border: 1px solid var(--line); background: var(--raised); color: var(--ink); }
+        .preview-button:hover { border-color: var(--gold); }
         .stage { position: relative; display: grid; place-items: center; width: 100%; min-height: 360px; aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid var(--line); border-radius: 7px; background: #050607; }
         .stage:fullscreen { width: 100vw; height: 100vh; min-height: 100vh; aspect-ratio: auto; border: 0; border-radius: 0; }
         .stage-message { max-width: 440px; padding: 24px; color: var(--muted); text-align: center; line-height: 1.55; }
@@ -105,14 +106,15 @@
                 <div class="player-toolbar">
                     <div class="selected-game">
                         <h2 id="selected-title">Five Nights at Freddy's 1</h2>
-                        <p id="selected-description">Game files load from the hosted archive.</p>
+                        <p id="selected-description">Open the game separately for the best compatibility, or preview it here.</p>
                     </div>
                     <div class="player-actions">
-                        <button id="launch-button" class="launch-button" type="button">Play</button>
+                        <a id="open-direct-button" class="launch-button" target="_blank" rel="noopener noreferrer">Open game</a>
+                        <button id="launch-button" class="preview-button" type="button">Preview here</button>
                     </div>
                 </div>
                 <div id="stage" class="stage" aria-live="polite">
-                    <p id="stage-message" class="stage-message"><strong>Ready when you are</strong>Choose a title, then press Play to load it here.</p>
+                    <p id="stage-message" class="stage-message"><strong>Ready when you are</strong>Choose a title, then open it separately for the best compatibility, or preview it here.</p>
                     <button id="fullscreen-button" class="fullscreen-button" type="button" aria-label="Enter fullscreen" title="Enter fullscreen" hidden>Fullscreen</button>
                 </div>
                 <p id="player-status" class="player-status" role="status">Select a game to start.</p>
@@ -136,6 +138,7 @@
         const list = document.getElementById("game-list");
         const title = document.getElementById("selected-title");
         const launchButton = document.getElementById("launch-button");
+        const openDirectButton = document.getElementById("open-direct-button");
         const fullscreenButton = document.getElementById("fullscreen-button");
         const stage = document.getElementById("stage");
         const stageMessage = document.getElementById("stage-message");
@@ -145,6 +148,7 @@
         function selectGame(index) {
             selected = index;
             title.textContent = games[index].title;
+            openDirectButton.href = new URL(games[index].path, "https://irv77.github.io/hd_fnaf/").href;
             [...list.children].forEach((button, buttonIndex) => {
                 button.setAttribute("aria-pressed", String(buttonIndex === index));
             });
@@ -170,6 +174,7 @@
             button.addEventListener("click", () => selectGame(index));
             list.append(button);
         });
+        openDirectButton.href = new URL(games[selected].path, "https://irv77.github.io/hd_fnaf/").href;
 
         launchButton.addEventListener("click", async () => {
             const game = games[selected];
@@ -181,7 +186,7 @@
                 const frame = document.createElement("iframe");
                 frame.className = "game-frame";
                 frame.title = game.title;
-                frame.setAttribute("allow", "fullscreen");
+                frame.setAttribute("allow", "fullscreen *; autoplay *; gamepad *");
                 frame.addEventListener("load", () => {
                     status.textContent = `${game.title} is loading its assets. The first download may take a few minutes.`;
                 }, { once: true });
