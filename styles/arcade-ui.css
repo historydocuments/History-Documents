@@ -110,8 +110,8 @@ body.is-playing-game {
 
 body.is-playing-game #arcade-header,
 body.is-playing-game #host-section,
-body.is-playing-game #main-content,
-body.is-playing-game #community-chat { display: none !important; }
+body.is-playing-game #main-content { display: none !important; }
+body.is-playing-game:not(.game-chat-open) #community-chat { display: none !important; }
 
 button, input, select, textarea { font: inherit; }
 button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
