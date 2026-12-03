@@ -17,3 +17,4 @@ where needed for the repository's Pages subpath.
 | JavaScript Equality | [slikts/js-equality-game](https://github.com/slikts/js-equality-game) | MIT. Emoji artwork is from Emojitwo, originally released as Emojione 2.2 by Ranks.com, with Emojitwo community contributions; CC BY 4.0. See the in-game attribution and `js-equality/EMOJI-LICENSE.md`. |
 | Reacteroids | [chriz001/Reacteroids](https://github.com/chriz001/Reacteroids) | CC0 1.0 Universal. |
 | Andromeda Invaders | [susam/invaders](https://github.com/susam/invaders) | MIT. |
+| GeoGuess | [GeoGuess/GeoGuess](https://github.com/GeoGuess/GeoGuess) | MIT. Google Maps and Firebase configuration are required; see `geoguess/README.md`. |
