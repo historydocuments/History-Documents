@@ -1,11 +1,13 @@
+const webFilterPageUrl = new URL("../Web Filter Violation.html", import.meta.url);
+
 export function createWebFilterViolationOverlay() {
     const frame = document.createElement("iframe");
     frame.title = "Web Filter Violation";
     frame.setAttribute("aria-label", "Web Filter Violation");
     frame.tabIndex = 0;
     frame.hidden = true;
-    frame.style.cssText = "position:fixed;inset:0;z-index:60000;width:100%;height:100%;border:0;background:#f4f6fb";
-    document.body.append(frame);
+    frame.style.cssText = "position:fixed;inset:0;z-index:2147483647;width:100vw;height:100vh;border:0;background:#edf1f6";
+    document.documentElement.append(frame);
 
     let enabled = false;
     let dismissed = false;
@@ -16,7 +18,7 @@ export function createWebFilterViolationOverlay() {
         frame.hidden = !enabled || dismissed;
         if (enabled && !frameRequested) {
             frameRequested = true;
-            frame.src = new URL("../Web%20Filter%20Violation.html", import.meta.url).href;
+            frame.src = webFilterPageUrl.href;
         }
         if (!frame.hidden && frameLoaded) frame.contentWindow.focus();
     }
