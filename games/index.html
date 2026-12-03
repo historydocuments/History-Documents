@@ -156,14 +156,17 @@
         #quick-iframe-overlay { position: fixed; inset: 0; z-index: 15000; background: #000; }
         #quick-iframe-overlay[hidden] { display: none; }
         #quick-iframe { display: block; width: 100%; height: 100%; border: 0; background: #000; }
-        #quick-iframe-close { position: absolute; top: 14px; right: 14px; z-index: 1; min-height: 40px; padding: 0 12px; border: 1px solid #ffffff55; border-radius: 6px; background: #101713e8; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+        #quick-iframe-close { position: absolute; top: 14px; right: 14px; z-index: 1; min-height: 40px; padding: 0 12px; border: 1px solid #ffffff55; border-radius: 6px; background: #101713e8; color: #fff; font: inherit; font-weight: 700; cursor: pointer; opacity: 0; transition: opacity 0.18s ease, border-color 0.18s ease; }
+        #quick-iframe-close:hover, #quick-iframe-close:focus-visible { opacity: 1; }
         #quick-iframe-close:hover { border-color: var(--primary); }
+        .quick-iframe-open-direct { position: absolute; top: 14px; right: 76px; z-index: 1; display: inline-flex; min-height: 40px; align-items: center; padding: 0 12px; border: 1px solid #ffffff55; border-radius: 6px; background: #101713e8; color: #fff; font-size: 0.82rem; font-weight: 700; text-decoration: none; }
+        .quick-iframe-open-direct:hover { border-color: var(--primary); }
         .frame-loading { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; background: #080b0a; color: #eef5f0; text-align: center; pointer-events: none; }
         .frame-loading[hidden], .frame-load-fallback[hidden] { display: none; }
         .frame-loading p { margin: 12px 0 0; font-size: 0.9rem; }
         .frame-loading-spinner { width: 36px; height: 36px; margin: 0 auto; border: 3px solid #ffffff2e; border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; }
         .frame-load-fallback { position: absolute; right: 14px; bottom: 14px; z-index: 2; max-width: min(420px, calc(100vw - 28px)); margin: 0; padding: 10px 12px; border: 1px solid #ffffff38; border-radius: 6px; background: #101713ed; color: #f2f5f2; font-size: 0.82rem; }
-        .viewer-controls { position: absolute; top: 14px; left: 14px; z-index: 1; display: flex; width: max-content; align-items: center; gap: 8px; }
+        .viewer-controls { position: absolute; top: 14px; left: 14px; z-index: 1; display: flex; width: max-content; align-items: center; gap: 8px; flex-wrap: wrap; }
         .viewer-back { position: relative; border: 0; background: var(--primary); color: #07150e; }
         .viewer-toolbar-action { transition: opacity 0.18s ease, visibility 0.18s ease; }
         .viewer-open-direct { display: inline-flex; align-items: center; min-height: 42px; padding: 0 12px; border: 1px solid #ffffff38; border-radius: 6px; background: #101713d9; color: #f2f5f2; font-size: 0.82rem; font-weight: 700; text-decoration: none; }
@@ -206,7 +209,7 @@
 
         .chat-link { display: inline-block; margin: 0 0 24px; padding: 9px 15px; border: 1px solid var(--primary); border-radius: 6px; color: var(--primary); text-decoration: none; font-weight: 700; }
         .chat-link:hover { background: var(--primary); color: #000; }
-        #viewer-chat-open { position: absolute; top: 14px; right: 14px; z-index: 3; min-height: 42px; padding: 0 14px; border: 1px solid #ffffff38; border-radius: 6px; background: #101713ed; color: #f2f5f2; font: inherit; font-weight: 750; cursor: pointer; }
+        #viewer-chat-open { min-height: 42px; padding: 0 12px; border: 1px solid #ffffff38; border-radius: 6px; background: #101713ed; color: #f2f5f2; font: inherit; font-weight: 750; cursor: pointer; }
         #viewer-chat-open:hover { border-color: var(--primary); }
         .chat-heading-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
         .chat-close { display: none; min-height: 34px; padding: 0 10px; border: 1px solid var(--chat-line); border-radius: 5px; background: #111713; color: var(--text); font: inherit; cursor: pointer; }
@@ -457,7 +460,7 @@
             </fieldset>
             <fieldset class="settings-group">
                 <legend>Quick page overlay</legend>
-                <p class="settings-panel-note" style="margin: 0 0 12px">Save a web link and keyboard shortcut. Press the shortcut to show or hide the page over the whole screen. Some websites block iframe embedding; use the close button if the page takes keyboard focus.</p>
+                <p class="settings-panel-note" style="margin: 0 0 12px">Save a web link and keyboard shortcut. Press the shortcut to show or hide the page over the whole screen. Some websites block iframe embedding; use Open separately for those pages.</p>
                 <form id="quick-iframe-form">
                     <label class="identity-control" for="quick-iframe-url">Website link
                         <input id="quick-iframe-url" type="url" maxlength="2048" autocomplete="url" placeholder="https://example.com" required>
@@ -544,12 +547,13 @@
             <button id="viewer-back" class="viewer-back viewer-toolbar-action" type="button">&larr; Back to games</button>
             <a id="game-open-direct" class="viewer-open-direct viewer-toolbar-action" target="_blank" rel="noopener">Open separately</a>
             <button id="viewer-admin-open" class="admin-open viewer-toolbar-action" type="button" aria-controls="admin-panel" hidden>Admin</button>
+            <button id="viewer-chat-open" class="viewer-toolbar-action" type="button" aria-controls="community-chat" aria-expanded="false">Chat</button>
         </div>
-        <button id="viewer-chat-open" type="button" aria-controls="community-chat" aria-expanded="false">Community chat</button>
         <p id="viewer-hint" class="viewer-hint">Toolbar visibility can be changed in Arcade Settings. In Press ` mode, press ` to show or hide it. Browser Back also exits the game.</p>
     </section>
     <section id="quick-iframe-overlay" role="dialog" aria-label="Quick page overlay" aria-modal="true" hidden>
         <iframe id="quick-iframe" title="Quick page" allow="fullscreen *; autoplay *" referrerpolicy="no-referrer"></iframe>
+        <a id="quick-iframe-open-direct" class="quick-iframe-open-direct" target="_blank" rel="noopener">Open separately</a>
         <button id="quick-iframe-close" type="button" aria-label="Close quick page overlay">Close</button>
     </section>
 
@@ -789,6 +793,7 @@
         const quickIframeStatus = document.getElementById('quick-iframe-status');
         const quickIframeOverlay = document.getElementById('quick-iframe-overlay');
         const quickIframe = document.getElementById('quick-iframe');
+        const quickIframeOpenDirect = document.getElementById('quick-iframe-open-direct');
         const quickIframeCloseButton = document.getElementById('quick-iframe-close');
         const themeRadios = document.querySelectorAll('input[name="theme"]');
         const toolbarModeRadios = document.querySelectorAll('input[name="toolbar-mode"]');
@@ -922,6 +927,7 @@
             }
             if (!quickIframeConfig) return;
             quickIframeReturnFocus = document.activeElement;
+            quickIframeOpenDirect.href = quickIframeConfig.url;
             quickIframe.src = quickIframeConfig.url;
             quickIframeOverlay.hidden = false;
             quickIframeCloseButton.focus();
