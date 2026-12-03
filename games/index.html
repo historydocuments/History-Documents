@@ -715,6 +715,14 @@
                     <p id="site-passcode-state" class="site-passcode-state" role="status" aria-live="polite">Checking whether a shared passcode is set...</p>
                     <p id="site-passcode-admin-status" class="site-control-status" role="status" aria-live="polite"></p>
                     <hr>
+                    <h4>Web filter interstitial</h4>
+                    <p>Show the Web Filter Violation page on the home page, arcade, and multiplayer board games page. Visitors dismiss it by pressing =.</p>
+                    <label class="party-toggle" for="web-filter-violation-toggle">
+                        <input id="web-filter-violation-toggle" type="checkbox" disabled>
+                        Enable Web Filter Violation page
+                    </label>
+                    <p id="web-filter-violation-status" class="site-control-status" role="status" aria-live="polite"></p>
+                    <hr>
                     <p>Request connected visitors to reload the latest published version. Active games may be interrupted.</p>
                     <button id="force-refresh-button" class="admin-secondary" type="button" disabled>Refresh all visitors</button>
                 </section>
@@ -1400,6 +1408,7 @@
     </script>
     <script src="../chat/chat-config.js"></script>
     <script type="module">
+        import { createWebFilterViolationOverlay } from "../scripts/web-filter-violation.js";
         import { createSitePasscodeRecord, hashSitePasscode, hexToBytes, isValidSitePasscode, readSavedSitePasscodeHash, saveSitePasscodeHash } from "../scripts/site-passcode.js";
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
         import { EmailAuthProvider, getAuth, linkWithCredential, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
@@ -1439,6 +1448,9 @@
         const defaultAppearanceReset = document.getElementById("default-appearance-reset");
         const partyModeToggle = document.getElementById("party-mode-toggle");
         const forceRefreshButton = document.getElementById("force-refresh-button");
+        const webFilterViolationToggle = document.getElementById("web-filter-violation-toggle");
+        const webFilterViolationStatus = document.getElementById("web-filter-violation-status");
+        const webFilterOverlay = createWebFilterViolationOverlay();
         const siteControlStatus = document.getElementById("site-control-status");
         const announcementBanner = document.getElementById("announcement-banner");
         const announcementText = document.getElementById("announcement-text");
@@ -1746,6 +1758,7 @@
             defaultAppearanceReset.disabled = !enabled;
             partyModeToggle.disabled = !enabled;
             forceRefreshButton.disabled = !enabled;
+            webFilterViolationToggle.disabled = !enabled;
             sitePasscodeInput.disabled = !enabled;
             sitePasscodeSave.disabled = !enabled;
             sitePasscodeClear.disabled = !enabled;
@@ -1983,6 +1996,8 @@
             defaultThemeSelect.value = defaultTheme;
             defaultAccentSelect.value = defaultAccent;
             partyModeToggle.checked = settings.partyMode === true;
+            webFilterViolationToggle.checked = settings.webFilterViolation === true;
+            webFilterOverlay.setEnabled(settings.webFilterViolation === true);
             partyLayer.hidden = !partyModeToggle.checked;
 
             const refreshToken = typeof settings.refreshToken === "string" ? settings.refreshToken : null;
@@ -2486,6 +2501,29 @@
                         setSiteControlStatus("Party mode update denied. Check the siteControl write rules in the setup guide.", true);
                     } finally {
                         partyModeToggle.disabled = false;
+                    }
+                });
+
+                webFilterViolationToggle.addEventListener("change", async () => {
+                    if (!isAdmin) return;
+                    const enabled = webFilterViolationToggle.checked;
+                    webFilterViolationToggle.disabled = true;
+                    webFilterViolationStatus.textContent = enabled
+                        ? "Enabling the Web Filter Violation page..."
+                        : "Disabling the Web Filter Violation page...";
+                    webFilterViolationStatus.classList.remove("error");
+                    try {
+                        await set(ref(database, "siteControl/webFilterViolation"), enabled);
+                        webFilterViolationStatus.textContent = enabled
+                            ? "Enabled for connected visitors and future site visits."
+                            : "Disabled for connected visitors and future site visits.";
+                    } catch (error) {
+                        console.error("Web Filter Violation setting could not be saved", error);
+                        webFilterViolationToggle.checked = currentSiteControls.webFilterViolation === true;
+                        webFilterViolationStatus.textContent = "Setting could not be saved. Check the siteControl database rules.";
+                        webFilterViolationStatus.classList.add("error");
+                    } finally {
+                        webFilterViolationToggle.disabled = !isAdmin;
                     }
                 });
 
