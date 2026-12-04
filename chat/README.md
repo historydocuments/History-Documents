@@ -7,12 +7,13 @@ The chat is embedded in `games/index.html` and uses Firebase Authentication and 
 3. In **Realtime Database**, create a database and copy its URL (for example, `https://your-project-default-rtdb.firebaseio.com`).
 4. Copy the web app's `apiKey`, `authDomain`, `projectId`, and `appId`, plus the database URL, into [`chat-config.js`](chat-config.js).
 5. In **Authentication > Settings > Authorized domains**, add the Netlify hostname and the GitHub Pages hostname that will serve the site.
-6. In **Realtime Database > Rules**, replace the rules with the following and click **Publish**. The username reservation, private profile, admin check, announcement, site controls, chat bans and moderation, multiplayer rooms, room chat, and message write rules must all be live in the same database used by `chat-config.js`:
+6. In **Realtime Database > Rules**, replace the rules with the following and click **Publish**. The username reservation, private profile, admin check, announcement, site controls, chat bans and moderation, game suggestions and suggestion bans, multiplayer rooms, room chat, and message write rules must all be live in the same database used by `chat-config.js`:
 
 ```json
 {
   "rules": {
     "usernames": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
       "$username": {
         ".read": "auth != null",
         ".write": "auth != null && newData.isString() && newData.val() === auth.uid && (!data.exists() || data.val() === auth.uid)",
@@ -299,6 +300,84 @@ The chat is embedded in `games/index.html` and uses Firebase Authentication and 
         }
       }
     },
+    "gameSuggestions": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".indexOn": ["createdAt"],
+      "$suggestionId": {
+        ".write": "auth != null && root.child('gameSuggestionBans').child(auth.uid).val() !== true && (root.child('admins').child(auth.uid).val() === true || (!data.exists() && newData.child('submitterUid').val() === auth.uid && newData.child('status').val() === 'pending'))",
+        ".validate": "newData.hasChildren(['submitterUid', 'submitterName', 'title', 'status', 'createdAt', 'updatedAt'])",
+        "submitterUid": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128"
+        },
+        "submitterName": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 20"
+        },
+        "title": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+        },
+        "url": {
+          ".validate": "newData.isString() && newData.val().length <= 2048"
+        },
+        "details": {
+          ".validate": "newData.isString() && newData.val().length <= 500"
+        },
+        "status": {
+          ".validate": "newData.isString() && newData.val().matches(/^(pending|wip|done|rejected)$/)"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "gameSuggestionBans": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('admins').child(auth.uid).val() === true)",
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        ".validate": "newData.isBoolean()"
+      }
+    },
+    "gameSuggestionNotifications": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+        "$suggestionId": {
+          ".validate": "newData.hasChildren(['suggestionId', 'title', 'status', 'updatedAt', 'revision'])",
+          "suggestionId": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128"
+          },
+          "title": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80"
+          },
+          "status": {
+            ".validate": "newData.isString() && newData.val().matches(/^(pending|wip|done|rejected)$/)"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "revision": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9]+-[a-z0-9]+$/)"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "gameSuggestionNotificationReads": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$suggestionId": {
+          ".write": "auth != null && ((auth.uid === $uid && newData.isString() && root.child('gameSuggestionNotifications').child($uid).child($suggestionId).child('revision').val() === newData.val()) || (root.child('admins').child(auth.uid).val() === true && !newData.exists()))",
+          ".validate": "newData.isString() && root.child('gameSuggestionNotifications').child($uid).child($suggestionId).child('revision').val() === newData.val()"
+        }
+      }
+    },
     "messages": {
       ".read": "auth != null",
       "$messageId": {
@@ -354,5 +433,7 @@ The admin control room can publish a site-wide theme and accent, set default the
 The **Fun** tab lets an admin launch a random game or trigger a one-off confetti burst in their current tab. Admins can also force a selected game for visitors with the current arcade page connected; this replaces any game they are currently playing in the arcade frame. Visitors with closed tabs, older code, or offline browsers are not affected.
 
 The web config is public by design; never put a service-account key in this site. These rules let each Firebase UID reserve a case-insensitive username once, require that reservation for every new message, and limit profile access to its owner. Each message stores its Firebase UID, which you can match to the UID in **Authentication > Users** when moderating.
+
+Visitors can submit game suggestions from the arcade library. The admin control room's **Suggestions** tab lists submissions by chat username, lets admins set Pending, WIP, Done, or Rejected, delete a suggestion, or block/unblock its submitter from future suggestions. A status change appears in a live alert while the submitter is online and stays visible until they select **Got it**; it is also available on their next visit. Guest suggestions are tied to the anonymous Firebase identity kept by that browser, so a guest can evade a suggestion block by starting a new anonymous session. To keep the same identity across devices, create an account from that browser before switching devices. Publish the updated `usernames`, `gameSuggestions`, `gameSuggestionBans`, `gameSuggestionNotifications`, and `gameSuggestionNotificationReads` rules above before enabling the feature.
 
 Chat does not require an account: visitors can choose a name and send messages as guests. Creating an account while signed in as a guest links that guest UID to an email and password, keeping an already-claimed username attached to the account. Later, log in with the same email and password to restore the saved name. An older guest identity can only be linked from the browser where that guest session still exists. Admins can delete messages, ban or unban users from message controls, and ban or unban usernames in the admin panel. These actions require the `chatBans` rules above. Bans use both Firebase UID and username; because guest identities are anonymous, a determined visitor may evade a UID-only ban by starting a new guest identity, so also ban the username. Admin announcements are sent to connected visitors and appear above the game iframe. Admins can also override visitor themes, accent colors, and confetti effects. This is a public room, so messages and usernames are visible to every visitor. For a larger public audience, add abuse reporting and server-enforced rate limits before opening the room widely.

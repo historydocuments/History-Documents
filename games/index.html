@@ -292,9 +292,11 @@
         .admin-dialog-header h2 { margin: 0; font-size: 1.45rem; }
         .admin-dialog-header p:last-child { margin: 7px 0 0; color: #c9c0a5; font-size: 0.82rem; }
         .admin-close { width: 36px; height: 36px; border: 1px solid #574d32; border-radius: 5px; background: #242116; color: #f8f1da; font-size: 1.2rem; cursor: pointer; }
-        .admin-tabs { display: flex; gap: 5px; margin-top: 18px; padding-bottom: 8px; overflow-x: auto; border-bottom: 1px solid #49432d; }
+        .admin-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 18px; padding-bottom: 8px; border-bottom: 1px solid #49432d; }
         .admin-tab { min-height: 38px; flex: 0 0 auto; padding: 0 12px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: #c9c0a5; font: inherit; font-size: 0.8rem; font-weight: 750; cursor: pointer; }
         .admin-tab[aria-selected="true"] { border-color: #625535; background: #282417; color: #f2d77f; }
+        #admin-tab-suggestions { border-color: #286343; background: #10251a; color: var(--primary); }
+        #admin-tab-suggestions[aria-selected="true"] { border-color: var(--primary); background: var(--primary); color: #07150e; }
         .admin-grid { display: block; }
         .admin-section { min-width: 0; padding: 20px 0 4px; }
         .admin-section[hidden] { display: none; }
@@ -316,6 +318,16 @@
         .party-toggle input { width: 18px; height: 18px; accent-color: #f2d77f; }
         .admin-status, .site-control-status { margin: 10px 0 0 !important; color: #c9c0a5; font-size: 0.78rem; }
         .admin-status.error, .site-control-status.error { color: #ff9a8c; }
+        .suggestion-admin-list { display: grid; gap: 10px; }
+        .suggestion-admin-item { padding: 14px; border: 1px solid #49432d; border-radius: 7px; background: #10110c; }
+        .suggestion-admin-item h4 { margin: 0 0 6px; color: #f8f1da; overflow-wrap: anywhere; }
+        .suggestion-admin-item p { margin: 5px 0; color: #c9c0a5; font-size: 0.78rem; overflow-wrap: anywhere; }
+        .suggestion-admin-item a { color: #f2d77f; }
+        .suggestion-admin-meta { font-size: 0.7rem !important; }
+        .suggestion-admin-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-top: 10px; }
+        .suggestion-admin-actions label { display: grid; gap: 4px; color: #c9c0a5; font-size: 0.72rem; }
+        .suggestion-admin-actions select { min-height: 40px; padding: 0 10px; border: 1px solid #574d32; border-radius: 5px; background: #10110c; color: #f8f1da; font: inherit; }
+        .suggestion-admin-status.error { color: #ff9a8c; }
         .announcement-banner { position: fixed; top: 14px; left: 50%; z-index: 11000; display: flex; align-items: flex-start; gap: 12px; width: min(720px, calc(100vw - 28px)); box-sizing: border-box; padding: 14px 14px 14px 16px; transform: translateX(-50%); border: 1px solid color-mix(in srgb, var(--primary), white 24%); border-radius: 8px; background: #101713f2; color: #f2f5f2; box-shadow: 0 14px 42px #0009; }
         .announcement-banner[hidden] { display: none; }
         .announcement-copy { min-width: 0; flex: 1; }
@@ -333,8 +345,37 @@
         .chat-setup { margin: 16px; padding: 16px; border: 1px solid #735f2b; border-radius: 6px; background: #2a2619; color: #e1d9c4; line-height: 1.55; }
         .chat-setup a { color: #f3c969; }
         .chat-setup[hidden] { display: none; }
+        #game-suggestion-notifications { position: fixed; top: 14px; right: 14px; z-index: 11001; width: min(440px, calc(100vw - 28px)); max-height: min(65vh, 560px); overflow: auto; box-sizing: border-box; padding: 14px 16px; border: 1px solid #375b45; border-radius: 8px; background: #17251c; color: #edf4ef; box-shadow: 0 14px 42px #0009; }
+        #game-suggestion-notifications[hidden] { display: none; }
+        #game-suggestion-notifications h2 { margin: 0 0 8px; color: var(--primary); font-size: 1rem; }
+        #game-suggestion-notifications-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+        .game-suggestion-notification { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px; border-radius: 5px; background: #0e1711; }
+        .game-suggestion-notification p { margin: 0; overflow-wrap: anywhere; }
+        .game-suggestion-notification button { flex: 0 0 auto; min-height: 32px; padding: 0 9px; border: 1px solid #526b59; border-radius: 5px; background: transparent; color: #edf4ef; font: inherit; font-size: 0.74rem; cursor: pointer; }
+        #game-suggestion-notification-status { margin: 8px 0 0; color: #a9b4aa; font-size: 0.78rem; }
+        #game-suggestion-notification-status.error { color: #ff9a8c; }
 
         #main-content { width: 100%; max-width: 1100px; flex-direction: column; align-items: center; }
+        .game-suggestion-panel { width: 100%; margin: 4px 0 20px; overflow: hidden; border: 2px solid var(--primary); border-radius: 12px; background: var(--card-bg); box-shadow: 0 0 24px #00ff8826; }
+        .game-suggestion-panel summary { display: flex; align-items: center; gap: 14px; min-height: 84px; padding: 14px 20px; background: var(--primary); color: #07150e; cursor: pointer; list-style: none; }
+        .game-suggestion-panel summary::-webkit-details-marker { display: none; }
+        .game-suggestion-panel summary:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
+        .game-suggestion-icon { display: grid; width: 44px; height: 44px; flex: 0 0 auto; place-items: center; border: 2px solid #07150e; border-radius: 50%; font-size: 1.8rem; font-weight: 500; line-height: 1; }
+        .game-suggestion-copy { display: grid; flex: 1; gap: 3px; }
+        .game-suggestion-copy strong { font-size: 1.12rem; }
+        .game-suggestion-copy span { font-size: 0.82rem; font-weight: 600; }
+        .game-suggestion-action { padding: 9px 13px; border-radius: 6px; background: #07150e; color: var(--primary); font-size: 0.82rem; font-weight: 800; white-space: nowrap; }
+        .game-suggestion-panel[open] summary { border-bottom: 1px solid #07150e44; }
+        .game-suggestion-panel > p { margin: 10px 0; color: var(--text); font-size: 0.82rem; }
+        .game-suggestion-panel > p, .game-suggestion-form { margin-right: 20px; margin-left: 20px; }
+        .game-suggestion-form { display: grid; gap: 10px; }
+        .game-suggestion-form label { display: grid; gap: 5px; font-size: 0.78rem; font-weight: 700; }
+        .game-suggestion-form input, .game-suggestion-form textarea { width: 100%; min-height: 40px; padding: 9px 10px; border: 1px solid #405045; border-radius: 5px; background: #101713; color: var(--text); font: inherit; }
+        .game-suggestion-form textarea { min-height: 72px; resize: vertical; }
+        .game-suggestion-form button { min-height: 40px; justify-self: start; padding: 0 14px; border: 0; border-radius: 5px; background: var(--primary); color: #07150e; font-weight: 800; cursor: pointer; }
+        .game-suggestion-form button:disabled { cursor: not-allowed; opacity: 0.55; }
+        #game-suggestion-status { margin: 8px 0 0; color: #a9b4aa; font-size: 0.78rem; }
+        #game-suggestion-status.error { color: #ff9a8c; }
         #controls { display: flex; gap: 10px; width: 100%; max-width: 600px; margin-bottom: 30px; }
         #search-bar {
             flex-grow: 1; padding: 12px 20px; border-radius: 25px;
@@ -364,6 +405,9 @@
             .settings-toggle, .admin-open { min-height: 38px; padding: 0 9px; font-size: 0.78rem; }
             .settings-dialog-inner { padding: 20px; }
             .admin-dialog-inner { padding: 18px; }
+            .game-suggestion-panel summary { gap: 10px; padding: 12px; }
+            .game-suggestion-icon { width: 38px; height: 38px; }
+            .game-suggestion-action { display: none; }
             .admin-settings-grid { grid-template-columns: 1fr; }
             .viewer-controls { width: calc(100vw - 28px); max-width: calc(100vw - 28px); flex-wrap: wrap; }
             .viewer-open-direct { margin-left: 0; }
@@ -530,6 +574,30 @@
                 <span id="game-count" class="game-count" aria-live="polite"></span>
             </div>
         </div>
+        <details id="game-suggestion-panel" class="game-suggestion-panel">
+            <summary>
+                <span class="game-suggestion-icon" aria-hidden="true">+</span>
+                <span class="game-suggestion-copy">
+                    <strong>Have a game idea?</strong>
+                    <span>Suggest a game and help shape the arcade.</span>
+                </span>
+                <span class="game-suggestion-action">Suggest a game</span>
+            </summary>
+            <p>Anyone can suggest a game. Admins review suggestions and may update their status.</p>
+            <form id="game-suggestion-form" class="game-suggestion-form">
+                <label for="game-suggestion-name">Game title
+                    <input id="game-suggestion-name" type="text" maxlength="80" autocomplete="off" required>
+                </label>
+                <label for="game-suggestion-url">Game or source link (optional)
+                    <input id="game-suggestion-url" type="url" maxlength="2048" placeholder="https://example.com">
+                </label>
+                <label for="game-suggestion-details">Why should it be added? (optional)
+                    <textarea id="game-suggestion-details" maxlength="500"></textarea>
+                </label>
+                <button id="game-suggestion-submit" type="submit" disabled>Send suggestion</button>
+            </form>
+            <p id="game-suggestion-status" role="status" aria-live="polite">Connecting to prepare suggestions...</p>
+        </details>
         <div id="controls">
             <input type="text" id="search-bar" placeholder="Search library..." onkeyup="filterGames()">
             <button id="random-btn" onclick="playRandom()">Shuffle 🎲</button>
@@ -563,6 +631,11 @@
             <p id="announcement-text"></p>
         </div>
         <button id="announcement-dismiss" class="announcement-dismiss" type="button" aria-label="Dismiss announcement">&times;</button>
+    </aside>
+    <aside id="game-suggestion-notifications" aria-labelledby="game-suggestion-notifications-title" hidden>
+        <h2 id="game-suggestion-notifications-title">Suggestion status updates</h2>
+        <ul id="game-suggestion-notifications-list" aria-live="polite" aria-relevant="additions text"></ul>
+        <p id="game-suggestion-notification-status" role="status" aria-live="polite"></p>
     </aside>
     <div id="party-layer" class="party-layer" aria-hidden="true" hidden></div>
 
@@ -615,6 +688,7 @@
             </header>
             <nav class="admin-tabs" role="tablist" aria-label="Admin sections">
                 <button id="admin-tab-broadcast" class="admin-tab" type="button" role="tab" aria-selected="true" aria-controls="admin-view-broadcast">Broadcast</button>
+                <button id="admin-tab-suggestions" class="admin-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-view-suggestions" tabindex="-1">Suggestions</button>
                 <button id="admin-tab-appearance" class="admin-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-view-appearance" tabindex="-1">Appearance</button>
                 <button id="admin-tab-operations" class="admin-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-view-operations" tabindex="-1">Operations</button>
                 <button id="admin-tab-game-data" class="admin-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-view-game-data" tabindex="-1">Game data</button>
@@ -749,6 +823,12 @@
                         </div>
                     </form>
                     <p id="game-storage-status" class="site-control-status" role="status" aria-live="polite">Open a game to view its saved data.</p>
+                </section>
+                <section id="admin-view-suggestions" class="admin-section" role="tabpanel" aria-labelledby="admin-tab-suggestions" tabindex="0" hidden>
+                    <h3 id="game-suggestions-title">Game suggestions</h3>
+                    <p>Review submissions, set them to WIP, Done, or Rejected, or delete them.</p>
+                    <p id="game-suggestions-admin-status" class="site-control-status" role="status" aria-live="polite">Loading suggestions...</p>
+                    <div id="game-suggestions-admin-list" class="suggestion-admin-list"></div>
                 </section>
                 <section id="admin-view-fun" class="admin-section" role="tabpanel" aria-labelledby="admin-tab-fun" tabindex="0" hidden>
                     <h3 id="fun-title">Arcade fun</h3>
@@ -1402,7 +1482,7 @@
         import { createSitePasscodeRecord, hashSitePasscode, hexToBytes, isValidSitePasscode, readSavedSitePasscodeHash, saveSitePasscodeHash } from "../scripts/site-passcode.js";
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
         import { EmailAuthProvider, getAuth, linkWithCredential, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-        import { get, getDatabase, limitToLast, onChildAdded, onChildRemoved, onValue, push, query, ref, remove, runTransaction, serverTimestamp, set, update } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+        import { get, getDatabase, limitToLast, onChildAdded, onChildRemoved, onValue, orderByChild, push, query, ref, remove, runTransaction, serverTimestamp, set, update } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 
         const form = document.getElementById("chat-composer");
         const nameInput = form.elements.name;
@@ -1442,6 +1522,17 @@
         const announcementBanner = document.getElementById("announcement-banner");
         const announcementText = document.getElementById("announcement-text");
         const partyLayer = document.getElementById("party-layer");
+        const gameSuggestionForm = document.getElementById("game-suggestion-form");
+        const gameSuggestionName = document.getElementById("game-suggestion-name");
+        const gameSuggestionUrl = document.getElementById("game-suggestion-url");
+        const gameSuggestionDetails = document.getElementById("game-suggestion-details");
+        const gameSuggestionSubmit = document.getElementById("game-suggestion-submit");
+        const gameSuggestionStatus = document.getElementById("game-suggestion-status");
+        const gameSuggestionNotifications = document.getElementById("game-suggestion-notifications");
+        const gameSuggestionNotificationsList = document.getElementById("game-suggestion-notifications-list");
+        const gameSuggestionNotificationStatus = document.getElementById("game-suggestion-notification-status");
+        const gameSuggestionsAdminStatus = document.getElementById("game-suggestions-admin-status");
+        const gameSuggestionsAdminList = document.getElementById("game-suggestions-admin-list");
         const adminTabs = Array.from(document.querySelectorAll(".admin-tab"));
         const gameStorageType = document.getElementById("game-storage-type");
         const gameStorageFilter = document.getElementById("game-storage-filter");
@@ -1489,11 +1580,22 @@
         let lastForcedGameToken = null;
         let currentSiteControls = {};
         let currentPasscodeGate = null;
+        let stopAdminSuggestionsListener = null;
+        let stopGameSuggestionNotificationListeners = [];
+        let usernameByUid = new Map();
         let chatModerationReady = false;
         let chatBannedUsers = new Set();
         let chatBannedNames = new Set();
         let messageScrollFrame = 0;
         const messageElements = new Map();
+        const gameSuggestionRecords = new Map();
+        const suggestionStatuses = ["pending", "wip", "done", "rejected"];
+        const suggestionStatusLabels = {
+            pending: "Pending",
+            wip: "WIP",
+            done: "Done",
+            rejected: "Rejected"
+        };
 
         const partyColors = ["#ff526e", "#ffd84d", "#56d6c9", "#69a7ff", "#c58cff"];
         for (let index = 0; index < 32; index += 1) {
@@ -1546,6 +1648,209 @@
             adminAccessStatus.textContent = message;
             adminAccessStatus.classList.toggle("error", isError);
             adminAccessStatus.hidden = !message;
+        }
+
+        function parseHttpUrl(value) {
+            if (!value) return null;
+            try {
+                const url = new URL(value);
+                return url.protocol === "https:" || url.protocol === "http:" ? url : null;
+            } catch {
+                return null;
+            }
+        }
+
+        function setGameSuggestionStatus(message, isError = false) {
+            gameSuggestionStatus.textContent = message;
+            gameSuggestionStatus.classList.toggle("error", isError);
+        }
+
+        function setGameSuggestionsAdminStatus(message, isError = false) {
+            gameSuggestionsAdminStatus.textContent = message;
+            gameSuggestionsAdminStatus.classList.toggle("error", isError);
+        }
+
+        function stopGameSuggestionNotifications() {
+            stopGameSuggestionNotificationListeners.forEach((stop) => stop());
+            stopGameSuggestionNotificationListeners = [];
+        }
+
+        function loadGameSuggestionNotifications(user) {
+            stopGameSuggestionNotifications();
+            gameSuggestionNotifications.hidden = true;
+            gameSuggestionNotificationsList.replaceChildren();
+            if (!user) return;
+
+            gameSuggestionNotificationStatus.textContent = "Checking for updates...";
+            gameSuggestionNotificationStatus.classList.remove("error");
+            let notifications = {};
+            let reads = {};
+            let listenerError = false;
+            const renderNotifications = () => {
+                if (listenerError) return;
+                gameSuggestionNotificationsList.replaceChildren();
+                let unreadCount = 0;
+
+                for (const [suggestionId, notification] of Object.entries(notifications)) {
+                    if (!notification || typeof notification !== "object" ||
+                        typeof notification.title !== "string" ||
+                        !suggestionStatuses.includes(notification.status) ||
+                        typeof notification.revision !== "string" ||
+                        reads[suggestionId] === notification.revision) {
+                        continue;
+                    }
+
+                    const item = document.createElement("li");
+                    item.className = "game-suggestion-notification";
+                    const message = document.createElement("p");
+                    message.textContent = `"${notification.title}" is now ${suggestionStatusLabels[notification.status]}.`;
+                    const acknowledge = document.createElement("button");
+                    acknowledge.type = "button";
+                    acknowledge.dataset.suggestionId = suggestionId;
+                    acknowledge.dataset.revision = notification.revision;
+                    acknowledge.textContent = "Got it";
+                    item.append(message, acknowledge);
+                    gameSuggestionNotificationsList.append(item);
+                    unreadCount += 1;
+                }
+
+                if (unreadCount) {
+                    gameSuggestionNotifications.hidden = false;
+                    gameSuggestionNotificationStatus.textContent = `${unreadCount} suggestion update${unreadCount === 1 ? "" : "s"}.`;
+                } else {
+                    gameSuggestionNotifications.hidden = true;
+                }
+            };
+            const handleListenerError = (error) => {
+                listenerError = true;
+                console.error("Game suggestion notifications could not be loaded", error);
+                gameSuggestionNotifications.hidden = false;
+                gameSuggestionNotificationStatus.textContent = "Updates could not load. Publish the game suggestion rules from the setup guide, then reload.";
+                gameSuggestionNotificationStatus.classList.add("error");
+            };
+
+            stopGameSuggestionNotificationListeners = [
+                onValue(ref(database, `gameSuggestionNotifications/${user.uid}`), (snapshot) => {
+                    notifications = snapshot.val() || {};
+                    renderNotifications();
+                }, handleListenerError),
+                onValue(ref(database, `gameSuggestionNotificationReads/${user.uid}`), (snapshot) => {
+                    reads = snapshot.val() || {};
+                    renderNotifications();
+                }, handleListenerError)
+            ];
+        }
+
+        async function updateSuggestionBlockButton(button, submitterUid) {
+            try {
+                const snapshot = await get(ref(database, `gameSuggestionBans/${submitterUid}`));
+                if (!button.isConnected) return;
+                const isBlocked = snapshot.val() === true;
+                button.dataset.blocked = String(isBlocked);
+                button.textContent = isBlocked ? "Unblock suggestions" : "Block from suggestions";
+            } catch (error) {
+                console.error("Suggestion blacklist status could not be loaded", error);
+                button.disabled = true;
+                button.textContent = "Blacklist unavailable";
+            }
+        }
+
+        function setSuggestionBlockButtonState(submitterUid, isBlocked) {
+            gameSuggestionsAdminList.querySelectorAll("button[data-suggestion-action='toggle-block']").forEach((button) => {
+                if (button.dataset.submitterUid !== submitterUid) return;
+                button.dataset.blocked = String(isBlocked);
+                button.textContent = isBlocked ? "Unblock suggestions" : "Block from suggestions";
+            });
+        }
+
+        function renderGameSuggestions(snapshot) {
+            gameSuggestionRecords.clear();
+            gameSuggestionsAdminList.replaceChildren();
+            let count = 0;
+
+            snapshot.forEach((child) => {
+                const suggestion = child.val();
+                if (!suggestion || typeof suggestion !== "object" || typeof suggestion.title !== "string") return;
+                gameSuggestionRecords.set(child.key, suggestion);
+
+                const item = document.createElement("article");
+                item.className = "suggestion-admin-item";
+                item.dataset.suggestionId = child.key;
+                const title = document.createElement("h4");
+                title.textContent = suggestion.title;
+                item.append(title);
+
+                if (typeof suggestion.url === "string") {
+                    const url = parseHttpUrl(suggestion.url);
+                    if (url) {
+                        const link = document.createElement("a");
+                        link.href = url.href;
+                        link.target = "_blank";
+                        link.rel = "noopener noreferrer";
+                        link.textContent = url.href;
+                        const linkLine = document.createElement("p");
+                        linkLine.append(link);
+                        item.append(linkLine);
+                    }
+                }
+
+                if (typeof suggestion.details === "string" && suggestion.details) {
+                    const details = document.createElement("p");
+                    details.textContent = suggestion.details;
+                    item.append(details);
+                }
+
+                const meta = document.createElement("p");
+                meta.className = "suggestion-admin-meta";
+                const createdAt = Number(suggestion.createdAt);
+                const date = Number.isFinite(createdAt) ? new Date(createdAt).toLocaleString() : "date unavailable";
+                const submitterName = suggestion.submitterName || usernameByUid.get(suggestion.submitterUid) || "Guest";
+                meta.textContent = `Suggested by ${submitterName} · ${date}`;
+                item.append(meta);
+
+                const actions = document.createElement("div");
+                actions.className = "suggestion-admin-actions";
+                const label = document.createElement("label");
+                label.textContent = "Status";
+                const select = document.createElement("select");
+                select.dataset.suggestionStatus = "";
+                for (const status of suggestionStatuses) {
+                    const option = document.createElement("option");
+                    option.value = status;
+                    option.textContent = suggestionStatusLabels[status];
+                    select.append(option);
+                }
+                select.value = suggestionStatuses.includes(suggestion.status) ? suggestion.status : "pending";
+                label.append(select);
+                actions.append(label);
+
+                const blockButton = document.createElement("button");
+                blockButton.type = "button";
+                blockButton.className = "admin-secondary";
+                blockButton.dataset.suggestionAction = "toggle-block";
+                blockButton.dataset.submitterUid = suggestion.submitterUid || "";
+                blockButton.textContent = "Checking blacklist...";
+                actions.append(blockButton);
+                if (typeof suggestion.submitterUid === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(suggestion.submitterUid)) {
+                    updateSuggestionBlockButton(blockButton, suggestion.submitterUid);
+                } else {
+                    blockButton.disabled = true;
+                    blockButton.textContent = "Invalid submitter";
+                }
+
+                const deleteButton = document.createElement("button");
+                deleteButton.type = "button";
+                deleteButton.className = "admin-secondary";
+                deleteButton.dataset.suggestionAction = "delete";
+                deleteButton.textContent = "Delete";
+                actions.append(deleteButton);
+                item.append(actions);
+                gameSuggestionsAdminList.append(item);
+                count += 1;
+            });
+
+            gameSuggestionsAdminStatus.textContent = count ? `${count} suggestion${count === 1 ? "" : "s"}.` : "No game suggestions yet.";
+            gameSuggestionsAdminStatus.classList.remove("error");
         }
 
         function updateAccountControls(user, busy = false) {
@@ -2042,10 +2347,42 @@
             });
         }
 
+        async function startAdminSuggestionsListener() {
+            stopAdminSuggestionsListener?.();
+            gameSuggestionsAdminStatus.textContent = "Loading suggestions...";
+            gameSuggestionsAdminStatus.classList.remove("error");
+            try {
+                const usernamesSnapshot = await get(ref(database, "usernames"));
+                usernameByUid.clear();
+                usernamesSnapshot.forEach((child) => {
+                    if (typeof child.val() === "string") usernameByUid.set(child.val(), child.key);
+                });
+            } catch (error) {
+                console.error("Chat usernames could not be loaded for game suggestions", error);
+                gameSuggestionsAdminStatus.textContent = "Usernames could not load. Publish the latest setup guide rules, then try again.";
+                gameSuggestionsAdminStatus.classList.add("error");
+                return;
+            }
+            stopAdminSuggestionsListener = onValue(
+                query(ref(database, "gameSuggestions"), orderByChild("createdAt")),
+                renderGameSuggestions,
+                (error) => {
+                    console.error("Game suggestions could not be loaded", error);
+                    gameSuggestionsAdminStatus.textContent = "Suggestions could not load. Publish the game suggestion rules from the setup guide, then try again.";
+                    gameSuggestionsAdminStatus.classList.add("error");
+                }
+            );
+        }
+
         async function updateAdminAccess(user) {
             isAdmin = false;
+            stopAdminSuggestionsListener?.();
+            stopAdminSuggestionsListener = null;
+            gameSuggestionRecords.clear();
+            gameSuggestionsAdminList.replaceChildren();
             adminPanel.hidden = true;
             setAdminControlsEnabled(false);
+            await loadGameSuggestionNotifications(user);
             if (!user || user.isAnonymous) {
                 setAdminAccessStatus("");
                 applyPasscodeGate(currentSiteControls.accessGate);
@@ -2060,7 +2397,10 @@
                 setAdminControlsEnabled(isAdmin);
                 setAdminAccessStatus(isAdmin ? "" : `Signed in. Admin panel hidden for UID ${user.uid}. In Realtime Database, set admins/${user.uid} to Boolean true; see the setup guide.`);
                 applyPasscodeGate(currentSiteControls.accessGate);
-                if (isAdmin) setAdminStatus("Admin access verified.");
+                if (isAdmin) {
+                    setAdminStatus("Admin access verified.");
+                    await startAdminSuggestionsListener();
+                }
                 updateChatComposerState();
             } catch (error) {
                 setAdminAccessStatus(`Signed in. Admin access could not be checked for UID ${user.uid}. Publish the current database rules, then set admins/${user.uid} to Boolean true; see the setup guide.`, true);
@@ -2211,6 +2551,7 @@
                 setStatus("Setup required", "error");
                 document.getElementById("chat-setup").hidden = false;
                 showError("Chat is not connected yet. Complete the Firebase setup to enable messaging.");
+                setGameSuggestionStatus("Game suggestions need Firebase setup before they can be used.", true);
                 return;
             }
 
@@ -2279,6 +2620,8 @@
                 updateAccountControls(user);
                 await updateAdminAccess(user);
                 refreshMessageModerationControls();
+                gameSuggestionSubmit.disabled = false;
+                setGameSuggestionStatus("Connected. Suggestions are reviewed by the arcade admins.");
 
                 if (!user.isAnonymous) {
                     try {
@@ -2379,6 +2722,158 @@
                         setAdminStatus("Notice could not be sent. Check the admin database rules.", true);
                     } finally {
                         adminSend.disabled = false;
+                    }
+                });
+
+                gameSuggestionForm.addEventListener("submit", async (event) => {
+                    event.preventDefault();
+                    if (!currentUid || !gameSuggestionForm.reportValidity()) return;
+
+                    const title = gameSuggestionName.value.trim();
+                    const rawUrl = gameSuggestionUrl.value.trim();
+                    const details = gameSuggestionDetails.value.trim();
+                    const url = rawUrl ? parseHttpUrl(rawUrl) : null;
+                    if (!title) {
+                        setGameSuggestionStatus("Enter a game title.", true);
+                        return;
+                    }
+                    if (rawUrl && !url) {
+                        setGameSuggestionStatus("Use a valid HTTP or HTTPS link.", true);
+                        return;
+                    }
+
+                    gameSuggestionSubmit.disabled = true;
+                    setGameSuggestionStatus("Sending your suggestion...");
+                    try {
+                        const suggestion = {
+                            submitterUid: currentUid,
+                            submitterName: nameInput.value.trim().slice(0, 20) || "Guest",
+                            title,
+                            status: "pending",
+                            createdAt: serverTimestamp(),
+                            updatedAt: serverTimestamp()
+                        };
+                        if (url) suggestion.url = url.href;
+                        if (details) suggestion.details = details;
+                        const suggestionBan = await get(ref(database, `gameSuggestionBans/${currentUid}`));
+                        if (suggestionBan.val() === true) {
+                            setGameSuggestionStatus("This account is blocked from sending game suggestions.", true);
+                            return;
+                        }
+                        await set(push(ref(database, "gameSuggestions")), suggestion);
+                        gameSuggestionForm.reset();
+                        setGameSuggestionStatus("Suggestion sent. Status updates will appear here while you're online or the next time you visit.");
+                    } catch (error) {
+                        console.error("Game suggestion submission failed", error);
+                        setGameSuggestionStatus("Suggestion could not be sent. Publish the game suggestion rules from the setup guide, then try again.", true);
+                    } finally {
+                        gameSuggestionSubmit.disabled = false;
+                    }
+                });
+
+                gameSuggestionNotificationsList.addEventListener("click", async (event) => {
+                    const button = event.target.closest("button[data-suggestion-id]");
+                    if (!button || !currentUid || !auth.currentUser) return;
+                    const suggestionId = button.dataset.suggestionId;
+                    const revision = button.dataset.revision;
+                    if (!suggestionId || !revision) return;
+                    button.disabled = true;
+                    try {
+                        await set(ref(database, `gameSuggestionNotificationReads/${currentUid}/${suggestionId}`), revision);
+                    } catch (error) {
+                        console.error("Game suggestion notification could not be acknowledged", error);
+                        gameSuggestionNotificationStatus.textContent = "Update could not be marked as read. Publish the game suggestion rules, then try again.";
+                        gameSuggestionNotificationStatus.classList.add("error");
+                        button.disabled = false;
+                    }
+                });
+
+                gameSuggestionsAdminList.addEventListener("change", async (event) => {
+                    const select = event.target.closest("select[data-suggestion-status]");
+                    if (!select || !isAdmin) return;
+                    const suggestionId = select.closest("[data-suggestion-id]")?.dataset.suggestionId;
+                    const suggestion = gameSuggestionRecords.get(suggestionId);
+                    const status = select.value;
+                    if (!suggestionId || !suggestion || !suggestionStatuses.includes(status) || suggestion.status === status) return;
+                    if (typeof suggestion.submitterUid !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(suggestion.submitterUid)) {
+                        setGameSuggestionsAdminStatus("This suggestion has no valid submitter UID, so its status cannot be updated.", true);
+                        return;
+                    }
+
+                    select.disabled = true;
+                    setGameSuggestionsAdminStatus("Updating status...");
+                    try {
+                        const revision = `${Date.now()}-${Math.random().toString(36).slice(2, 10) || "0"}`;
+                        const timestamp = serverTimestamp();
+                        await update(ref(database), {
+                            [`gameSuggestions/${suggestionId}/status`]: status,
+                            [`gameSuggestions/${suggestionId}/updatedAt`]: timestamp,
+                            [`gameSuggestionNotifications/${suggestion.submitterUid}/${suggestionId}`]: {
+                                suggestionId,
+                                title: suggestion.title,
+                                status,
+                                updatedAt: timestamp,
+                                revision
+                            }
+                        });
+                        setGameSuggestionsAdminStatus(`Status changed to ${suggestionStatusLabels[status]}.`);
+                    } catch (error) {
+                        console.error("Game suggestion status update failed", error);
+                        setGameSuggestionsAdminStatus("Status could not be updated. Publish the game suggestion rules, then try again.", true);
+                        select.value = suggestion.status;
+                    } finally {
+                        select.disabled = false;
+                    }
+                });
+
+                gameSuggestionsAdminList.addEventListener("click", async (event) => {
+                    const button = event.target.closest("button[data-suggestion-action]");
+                    if (!button || !isAdmin) return;
+                    const item = button.closest("[data-suggestion-id]");
+                    const suggestionId = item?.dataset.suggestionId;
+                    const suggestion = gameSuggestionRecords.get(suggestionId);
+                    if (!suggestionId || !suggestion) return;
+
+                    if (button.dataset.suggestionAction === "toggle-block") {
+                        const submitterUid = suggestion.submitterUid;
+                        if (typeof submitterUid !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(submitterUid)) return;
+                        const shouldBlock = button.dataset.blocked !== "true";
+                        const displayName = suggestion.submitterName || "this user";
+                        if (shouldBlock && !window.confirm(`Block ${displayName} from sending future game suggestions?`)) return;
+
+                        button.disabled = true;
+                        setGameSuggestionsAdminStatus(shouldBlock ? "Blocking future suggestions..." : "Unblocking suggestions...");
+                        try {
+                            await set(ref(database, `gameSuggestionBans/${submitterUid}`), shouldBlock ? true : null);
+                            setSuggestionBlockButtonState(submitterUid, shouldBlock);
+                            setGameSuggestionsAdminStatus(shouldBlock
+                                ? `${displayName} is blocked from sending future suggestions.`
+                                : `${displayName} can send suggestions again.`);
+                        } catch (error) {
+                            console.error("Suggestion blacklist update failed", error);
+                            setGameSuggestionsAdminStatus("Blacklist could not be updated. Publish the game suggestion ban rules, then try again.", true);
+                        } finally {
+                            button.disabled = false;
+                        }
+                        return;
+                    }
+                    if (button.dataset.suggestionAction !== "delete") return;
+                    if (!suggestionId || !suggestion || !window.confirm(`Delete the suggestion "${suggestion.title}"?`)) return;
+
+                    button.disabled = true;
+                    setGameSuggestionsAdminStatus("Deleting suggestion...");
+                    try {
+                        const paths = { [`gameSuggestions/${suggestionId}`]: null };
+                        if (typeof suggestion.submitterUid === "string" && /^[A-Za-z0-9_-]{1,128}$/.test(suggestion.submitterUid)) {
+                            paths[`gameSuggestionNotifications/${suggestion.submitterUid}/${suggestionId}`] = null;
+                            paths[`gameSuggestionNotificationReads/${suggestion.submitterUid}/${suggestionId}`] = null;
+                        }
+                        await update(ref(database), paths);
+                        setGameSuggestionsAdminStatus("Suggestion deleted.");
+                    } catch (error) {
+                        console.error("Game suggestion deletion failed", error);
+                        setGameSuggestionsAdminStatus("Suggestion could not be deleted. Publish the game suggestion rules, then try again.", true);
+                        button.disabled = false;
                     }
                 });
 
@@ -2577,6 +3072,7 @@
                 passcodeGate.hidden = false;
                 setStatus("Connection error", "error");
                 showError("Couldn't connect to chat. Check the setup guide, then reload the page.");
+                setGameSuggestionStatus("Game suggestions could not connect. Check the Firebase setup, then reload.", true);
             }
         }
 
