@@ -42,6 +42,7 @@ export function createWebFilterViolationOverlay() {
 
     frame.addEventListener("load", () => {
         frameLoaded = true;
+        frame.contentWindow.addEventListener("keydown", handleKeydown, true);
         syncVisibility();
     });
     window.addEventListener("message", handleDismiss);
