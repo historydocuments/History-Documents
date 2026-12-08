@@ -50,7 +50,7 @@ jobs:
       - name: Assemble site within the Pages size limit
         run: |
           mkdir _site
-          rsync -a --exclude='.git/' --exclude='_site/' --exclude='games/henry-stickmin/*.swf' --exclude='games/krillion/krillion/node_modules/' ./ _site/
+          rsync -a --exclude='.git/' --exclude='_site/' --exclude='games/henry-stickmin/*.swf' --exclude='games/krillion/krillion/node_modules/' --exclude='games/geoguess/source/' ./ _site/
 
       - name: Set deployment build number
         run: |

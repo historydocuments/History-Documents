@@ -71,10 +71,11 @@
 
 <script src="chat/chat-config.js"></script>
 <script type="module">
+    import { createWebFilterViolationOverlay } from "./scripts/web-filter-violation.js";
     import "./scripts/site-identity.js";
     import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
-    import { get, getDatabase, ref } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+    import { get, getDatabase, onValue, ref } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
     import { hashSitePasscode, hexToBytes, isValidSitePasscode, readSavedSitePasscodeHash, saveSitePasscodeHash } from "./scripts/site-passcode.js";
 
     const gate = document.getElementById("site-passcode-gate");
@@ -85,6 +86,7 @@
     const status = document.getElementById("site-passcode-status");
     const filterOverlay = document.getElementById("web-filter-overlay");
     const config = window.CHAT_FIREBASE_CONFIG;
+    const webFilterOverlay = createWebFilterViolationOverlay();
     let passcodeRecord = null;
     let siteAccessStarted = false;
 
@@ -124,6 +126,11 @@
             const auth = getAuth(app);
             const database = getDatabase(app);
             await signInAnonymously(auth);
+            onValue(ref(database, "siteControl/webFilterViolation"), (snapshot) => {
+                webFilterOverlay.setEnabled(snapshot.val() === true);
+            }, (error) => {
+                console.error("Web Filter Violation setting could not be loaded", error);
+            });
             const snapshot = await get(ref(database, "siteControl/accessGate"));
             passcodeRecord = snapshot.val();
             if (!passcodeRecord) {
