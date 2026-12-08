@@ -3,6 +3,9 @@
     {
       "source": "functions",
       "codebase": "default",
+      "predeploy": [
+        "node \"$RESOURCE_DIR/generate-grading-catalog.js\""
+      ],
       "ignore": [
         "node_modules",
         ".git",

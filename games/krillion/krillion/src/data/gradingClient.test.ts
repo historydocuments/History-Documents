@@ -18,7 +18,11 @@ describe('optional grading', () => {
     vi.stubGlobal('fetch', fetcher);
     const result = await gradeUnlistedAnswer(PROMPT_MANIFEST[0].id, '  example  ', signal(), endpoint);
     expect(result).toMatchObject({ status: 'accepted', match: { canonical: 'example', tier: 'deepcut', points: 85, depthMeters: 850 } });
-    expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({ promptId: PROMPT_MANIFEST[0].id, answer: 'example' });
+    expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({
+      game: 'krillion',
+      promptId: PROMPT_MANIFEST[0].id,
+      answer: 'example',
+    });
     expect(fetcher.mock.calls[0][1].credentials).toBe('omit');
   });
   it('supports a same-origin path and an HTTP LAN endpoint', async () => {

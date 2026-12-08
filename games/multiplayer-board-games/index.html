@@ -225,7 +225,7 @@
     import { hashSitePasscode, hexToBytes, isValidSitePasscode, readSavedSitePasscodeHash, saveSitePasscodeHash } from "../../scripts/site-passcode.js";
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
     import { browserSessionPersistence, getAuth, onAuthStateChanged, setPersistence, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-    import { equalTo, get, getDatabase, limitToLast, onChildAdded, onDisconnect, onValue, orderByChild, push, query, ref, remove, runTransaction, serverTimestamp, set } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
+    import { equalTo, get, getDatabase, limitToLast, onChildAdded, onDisconnect, onValue, orderByChild, push, query, ref, remove, runTransaction, set } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
 
     const $ = (id) => document.getElementById(id);
     const connectionStatus = $("connection-status");
@@ -248,7 +248,6 @@
     let stopChatListener = null;
     let stopPublicRoomListener = null;
     let stopConnectionListener = null;
-    let roomHeartbeatTimer = null;
     let activePresenceRef = null;
     let currentRoom = null;
     let movePending = false;
@@ -730,16 +729,14 @@
             status: "waiting",
             winner: null,
             createdAt: Date.now(),
-            lastActiveAt: 0,
-            presence: {}
+            lastActiveAt: Date.now(),
+            presence: { [currentUid]: true }
         };
     }
 
     function stopRoomPresence(clearPresence = true) {
         if (stopConnectionListener) stopConnectionListener();
         stopConnectionListener = null;
-        if (roomHeartbeatTimer) clearInterval(roomHeartbeatTimer);
-        roomHeartbeatTimer = null;
         const presenceRef = activePresenceRef;
         activePresenceRef = null;
         if (!presenceRef) return;
@@ -753,7 +750,6 @@
     function startRoomPresence(code) {
         stopRoomPresence();
         const presenceRef = ref(database, `classroomRooms/${code}/presence/${currentUid}`);
-        const lastActiveRef = ref(database, `classroomRooms/${code}/lastActiveAt`);
         activePresenceRef = presenceRef;
         stopConnectionListener = onValue(ref(database, ".info/connected"), async (snapshot) => {
             if (snapshot.val() !== true || activeRoomCode !== code) return;
@@ -764,7 +760,6 @@
                     return;
                 }
                 await set(presenceRef, true);
-                await set(lastActiveRef, serverTimestamp());
             } catch (error) {
                 console.error("Multiplayer room presence could not be registered", error);
                 if (activeRoomCode === code) {
@@ -774,12 +769,6 @@
         }, (error) => {
             console.error("Multiplayer connection status could not be monitored", error);
         });
-        roomHeartbeatTimer = setInterval(() => {
-            if (activeRoomCode !== code) return;
-            set(lastActiveRef, serverTimestamp()).catch((error) => {
-                console.error("Multiplayer room heartbeat failed", error);
-            });
-        }, 60000);
     }
 
     async function createRoom() {
@@ -823,6 +812,8 @@
                 fen: data.fen || null,
                 players: { ...data.players, o: currentUid },
                 names: { ...data.names, o: playerName.value.trim() || "Player" },
+                lastActiveAt: Date.now(),
+                presence: { ...(data.presence || {}), [currentUid]: true },
                 status: "playing"
             };
         });
@@ -850,7 +841,7 @@
                 const wins = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
                 const won = wins.some((line) => line.every((cell) => board[cell] === side));
                 const draw = !won && board.every(Boolean);
-                return { ...data, board, turn: side === "x" ? "o" : "x", status: won ? "won" : draw ? "draw" : "playing", winner: won ? side : null };
+                return { ...data, board, turn: side === "x" ? "o" : "x", status: won ? "won" : draw ? "draw" : "playing", winner: won ? side : null, lastActiveAt: Date.now() };
             });
         } catch (error) {
             console.error("Tic-Tac-Toe move failed", error);
@@ -908,7 +899,8 @@
                     pgn: chess.pgn(),
                     turn: chess.turn() === "w" ? "x" : "o",
                     status: checkmate ? "won" : draw ? "draw" : "playing",
-                    winner: checkmate ? side : null
+                    winner: checkmate ? side : null,
+                    lastActiveAt: Date.now()
                 };
             });
             if (!result.committed) $("game-status").textContent = "That chess move is no longer legal.";
@@ -964,6 +956,7 @@
         const roomCode = activeRoomCode;
         $("chat-send").disabled = true;
         try {
+            await set(ref(database, `classroomRooms/${roomCode}/lastActiveAt`), Date.now());
             await set(push(ref(database, `classroomRoomChats/${roomCode}`)), {
                 uid: currentUid,
                 name: (playerName.value.trim() || "Player").slice(0, 20),

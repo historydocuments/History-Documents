@@ -2,6 +2,9 @@
   "name": "history-documents-functions",
   "private": true,
   "main": "index.js",
+  "scripts": {
+    "test": "node --test"
+  },
   "engines": {
     "node": "20"
   },

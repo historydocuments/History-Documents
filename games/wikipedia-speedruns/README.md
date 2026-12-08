@@ -2,6 +2,12 @@
 
 This repository holds the code for [wikispeedruns.com](https://wikispeedruns.com).
 
+## GitHub Pages version
+
+The arcade serves `index.html` as a static, browser-only solo speedrun. It uses Wikipedia's public API for article text and links, and saves preferences and personal bests in local browser storage. The page includes an **Allow Ctrl+F / Cmd+F** setting. It does not use this repository's Flask/MySQL server, so accounts, shared rooms, multiplayer, and server-backed leaderboards are not available in the GitHub Pages version.
+
+The remaining upstream Flask application and its original build/run instructions below are for running that server-based project, not for deploying the arcade page.
+
 ## 1. Prerequisites
 
 - Python 3.7 or greater

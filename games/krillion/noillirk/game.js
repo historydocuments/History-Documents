@@ -304,7 +304,7 @@ async function gradeRemote(prompt, value, timedOut) {
   $('retry-message').textContent = 'Checking answer...';
   $('retry-message').hidden = false;
 
-  const grade = await requestAnswerGrade(gradingEndpoint, prompt.id, value, controller.signal);
+  const grade = await requestAnswerGrade(gradingEndpoint, 'noillirk', prompt.id, value, controller.signal);
   if (pendingGrade !== controller) return;
   const elapsed = performance.now() - sentAt;
   const stillTime = !timedOut && timer.check();

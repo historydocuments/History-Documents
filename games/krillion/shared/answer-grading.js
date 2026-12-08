@@ -1,4 +1,6 @@
-export async function requestAnswerGrade(endpoint, promptId, answer, signal) {
+export const DEFAULT_GRADING_ENDPOINT = 'https://us-central1-historydocuments.cloudfunctions.net/gradeGameAnswer';
+
+export async function requestAnswerGrade(endpoint, game, promptId, answer, signal) {
   if (!endpoint) return { status: 'disabled' };
   try {
     const url = new URL(endpoint, globalThis.location?.origin);
@@ -9,8 +11,8 @@ export async function requestAnswerGrade(endpoint, promptId, answer, signal) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'omit',
-      body: JSON.stringify({ promptId, answer }),
-      signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+      body: JSON.stringify({ game, promptId, answer }),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]),
     });
     if (!response.ok) return { status: 'error' };
     const result = await response.json();
