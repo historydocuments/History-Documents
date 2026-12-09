@@ -125,7 +125,7 @@
     </style>
 </head>
 <body>
-<section id="passcode-gate" class="passcode-gate" aria-labelledby="passcode-title">
+<section id="passcode-gate" class="passcode-gate" aria-labelledby="passcode-title" hidden>
     <div class="passcode-card">
         <h2 id="passcode-title">Checking site access...</h2>
         <p class="muted">Checking the shared arcade passcode setting.</p>
@@ -1078,6 +1078,7 @@
         }
         const tabId = await getClassroomTabId();
         let auth;
+        let siteControlsGeneration = 0;
         try {
             const app = initializeApp(config, `multiplayer-${tabId}`);
             auth = getAuth(app);
@@ -1105,6 +1106,7 @@
             $("passcode-title").textContent = "Could not check site access";
             passcodeStatus.textContent = "Reload the page or contact the site admin.";
             passcodeForm.hidden = true;
+            passcodeGate.hidden = false;
             return;
         }
         setPersistence(auth, browserSessionPersistence).then(() => signInAnonymously(auth)).then(({ user }) => {
@@ -1113,17 +1115,31 @@
             if (currentUidInitialized) return;
             currentUidInitialized = true;
             onValue(ref(database, "siteControl"), (snapshot) => {
+                const generation = ++siteControlsGeneration;
                 const settings = snapshot.val() || {};
                 applyGlobalThemeAccent(settings);
+                const webFilterEnabled = settings.webFilterViolation === true;
+                webFilterOverlay.setEnabled(webFilterEnabled);
+                if (webFilterEnabled) {
+                    passcodeGate.hidden = true;
+                    webFilterOverlay.waitUntilDismissed().then(() => {
+                        if (generation !== siteControlsGeneration) return;
+                        applySharedPasscodeGate(settings.accessGate || null);
+                    });
+                    return;
+                }
                 applySharedPasscodeGate(settings.accessGate || null);
-                webFilterOverlay.setEnabled(settings.webFilterViolation === true);
             }, (error) => {
                 console.error("Shared passcode setting could not be loaded", error);
-                $("passcode-title").textContent = "Could not check site access";
-                passcodeStatus.textContent = "Reload the page or contact the site admin.";
-                passcodeForm.hidden = true;
-                passcodeGate.hidden = false;
-                setMultiplayerAccessAllowed(false);
+                const generation = ++siteControlsGeneration;
+                webFilterOverlay.waitUntilDismissed().then(() => {
+                    if (generation !== siteControlsGeneration) return;
+                    $("passcode-title").textContent = "Could not check site access";
+                    passcodeStatus.textContent = "Reload the page or contact the site admin.";
+                    passcodeForm.hidden = true;
+                    passcodeGate.hidden = false;
+                    setMultiplayerAccessAllowed(false);
+                });
             });
         }).catch((error) => {
             console.error("Multiplayer Firebase authentication failed", error);
@@ -1131,6 +1147,7 @@
             $("passcode-title").textContent = "Could not check site access";
             passcodeStatus.textContent = "Reload the page or contact the site admin.";
             passcodeForm.hidden = true;
+            passcodeGate.hidden = false;
         });
     }
 

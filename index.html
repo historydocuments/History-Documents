@@ -88,6 +88,10 @@
     const config = window.CHAT_FIREBASE_CONFIG;
     const webFilterOverlay = createWebFilterViolationOverlay();
     let passcodeRecord = null;
+    let passcodeRecordReady = false;
+    let siteAccessError = null;
+    let siteFilterGeneration = 0;
+    let waitingForWebFilterDismissal = false;
     let siteAccessStarted = false;
 
     window.addEventListener("keydown", (event) => {
@@ -103,6 +107,7 @@
     });
 
     function showAccessError(message) {
+        siteAccessError = message;
         title.textContent = "Could not check site access";
         description.textContent = "The shared passcode setting could not be loaded.";
         status.textContent = message;
@@ -110,8 +115,35 @@
         gate.hidden = false;
     }
 
-    async function loadSiteAccess() {
+    function applyPasscodeGate() {
+        if (waitingForWebFilterDismissal) {
+            gate.hidden = true;
+            return;
+        }
+        if (siteAccessError) {
+            showAccessError(siteAccessError);
+            return;
+        }
+        if (!passcodeRecordReady || !passcodeRecord) {
+            gate.hidden = true;
+            return;
+        }
+        if (!isValidSitePasscode(passcodeRecord)) {
+            showAccessError("The saved passcode setting is invalid. Contact the site admin.");
+            return;
+        }
+        if (readSavedSitePasscodeHash() === passcodeRecord.hash) {
+            gate.hidden = true;
+            return;
+        }
+        title.textContent = "Site passcode";
+        description.textContent = "Enter the shared passcode to continue.";
+        status.textContent = "";
+        form.hidden = false;
         gate.hidden = false;
+    }
+
+    async function loadSiteAccess() {
         if (window.location.protocol === "file:") {
             gate.hidden = true;
             return;
@@ -126,29 +158,47 @@
             const auth = getAuth(app);
             const database = getDatabase(app);
             await signInAnonymously(auth);
-            onValue(ref(database, "siteControl/webFilterViolation"), (snapshot) => {
-                webFilterOverlay.setEnabled(snapshot.val() === true);
-            }, (error) => {
-                console.error("Web Filter Violation setting could not be loaded", error);
+            await new Promise((resolve, reject) => {
+                let initialSettingLoaded = false;
+                onValue(ref(database, "siteControl/webFilterViolation"), (snapshot) => {
+                    const generation = ++siteFilterGeneration;
+                    const enabled = snapshot.val() === true;
+                    webFilterOverlay.setEnabled(enabled);
+                    waitingForWebFilterDismissal = enabled;
+                    if (enabled) {
+                        gate.hidden = true;
+                        webFilterOverlay.waitUntilDismissed().then(() => {
+                            if (generation !== siteFilterGeneration) return;
+                            waitingForWebFilterDismissal = false;
+                            applyPasscodeGate();
+                        });
+                    } else {
+                        waitingForWebFilterDismissal = false;
+                        applyPasscodeGate();
+                    }
+                    if (!initialSettingLoaded) {
+                        initialSettingLoaded = true;
+                        resolve();
+                    }
+                }, (error) => {
+                    console.error("Web Filter Violation setting could not be loaded", error);
+                    if (!initialSettingLoaded) {
+                        reject(error);
+                        return;
+                    }
+                    const generation = ++siteFilterGeneration;
+                    webFilterOverlay.waitUntilDismissed().then(() => {
+                        if (generation !== siteFilterGeneration) return;
+                        waitingForWebFilterDismissal = false;
+                        showAccessError("Reload the page or contact the site admin.");
+                    });
+                });
             });
+            await webFilterOverlay.waitUntilDismissed();
             const snapshot = await get(ref(database, "siteControl/accessGate"));
             passcodeRecord = snapshot.val();
-            if (!passcodeRecord) {
-                gate.hidden = true;
-                return;
-            }
-            if (!isValidSitePasscode(passcodeRecord)) {
-                showAccessError("The saved passcode setting is invalid. Contact the site admin.");
-                return;
-            }
-            if (readSavedSitePasscodeHash() === passcodeRecord.hash) {
-                gate.hidden = true;
-                return;
-            }
-            title.textContent = "Site passcode";
-            description.textContent = "Enter the shared passcode to continue.";
-            status.textContent = "";
-            form.hidden = false;
+            passcodeRecordReady = true;
+            applyPasscodeGate();
         } catch (error) {
             console.error("Site access check failed", error);
             showAccessError("Reload the page or contact the site admin.");

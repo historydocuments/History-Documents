@@ -430,7 +430,7 @@
         <div class="spinner"></div>
         <p style="margin-top: 20px; letter-spacing: 1px;">INITIALIZING SYSTEM...</p>
     </div>
-    <section id="passcode-gate" class="passcode-gate" aria-labelledby="passcode-gate-title">
+    <section id="passcode-gate" class="passcode-gate" aria-labelledby="passcode-gate-title" hidden>
         <div class="passcode-card">
             <h2 id="passcode-gate-title">Checking site access...</h2>
             <p id="passcode-gate-description">Checking the shared arcade passcode setting.</p>
@@ -1607,6 +1607,8 @@
         let lastForcedGameToken = null;
         let currentSiteControls = {};
         let currentPasscodeGate = null;
+        let siteControlsGeneration = 0;
+        let waitingForWebFilterDismissal = false;
         let stopAdminSuggestionsListener = null;
         let stopGameSuggestionNotificationListeners = [];
         let adminSuggestionsGeneration = 0;
@@ -1617,6 +1619,8 @@
         let messageScrollFrame = 0;
         const messageElements = new Map();
         const gameSuggestionRecords = new Map();
+        const chatUsernameByUid = new Map();
+        let latestGameSuggestionsSnapshot = null;
         const suggestionStatuses = ["pending", "wip", "done", "rejected"];
         const suggestionStatusLabels = {
             pending: "Pending",
@@ -1805,6 +1809,18 @@
                 button.textContent = isBlocked ? "Unblock suggestions" : "Block from suggestions";
             });
         }
+
+        function getSuggestionSubmitterName(suggestion) {
+            const storedName = typeof suggestion.submitterName === "string" ? suggestion.submitterName.trim() : "";
+            if (storedName && storedName !== "Guest") {
+                return storedName;
+            }
+            if (typeof suggestion.submitterUid === "string") {
+                return chatUsernameByUid.get(suggestion.submitterUid) || storedName || "Guest";
+            }
+            return storedName || "Guest";
+        }
+
         function renderGameSuggestions(snapshot) {
             gameSuggestionRecords.clear();
             gameSuggestionsAdminList.replaceChildren();
@@ -1846,7 +1862,7 @@
                 meta.className = "suggestion-admin-meta";
                 const createdAt = Number(suggestion.createdAt);
                 const date = Number.isFinite(createdAt) ? new Date(createdAt).toLocaleString() : "date unavailable";
-                const submitterName = suggestion.submitterName || "Guest";
+                const submitterName = getSuggestionSubmitterName(suggestion);
                 meta.textContent = `Suggested by ${submitterName} · ${date}`;
                 item.append(meta);
 
@@ -1939,6 +1955,10 @@
         }
 
         function applyPasscodeGate(settings) {
+            if (waitingForWebFilterDismissal) {
+                passcodeGate.hidden = true;
+                return;
+            }
             const gate = settings && typeof settings === "object" ? settings : null;
             if (!gate) {
                 currentPasscodeGate = null;
@@ -2296,8 +2316,19 @@
         });
         gameStorageRefresh.addEventListener("click", refreshGameStorage);
 
-        function applySiteControls(settings) {
+        async function applySiteControls(settings) {
+            const generation = ++siteControlsGeneration;
             currentSiteControls = settings;
+            const webFilterEnabled = settings.webFilterViolation === true;
+            webFilterViolationToggle.checked = webFilterEnabled;
+            webFilterOverlay.setEnabled(webFilterEnabled);
+            waitingForWebFilterDismissal = webFilterEnabled;
+            if (webFilterEnabled) {
+                passcodeGate.hidden = true;
+                await webFilterOverlay.waitUntilDismissed();
+            }
+            if (generation !== siteControlsGeneration) return;
+            waitingForWebFilterDismissal = false;
             applyPasscodeGate(settings.accessGate);
             const theme = ["local", "emerald", "ocean", "ember"].includes(settings.theme) ? settings.theme : "local";
             const accent = ["theme", "mint", "blue", "coral", "gold", "aqua"].includes(settings.accent) ? settings.accent : "theme";
@@ -2329,8 +2360,6 @@
             defaultThemeSelect.value = defaultTheme;
             defaultAccentSelect.value = defaultAccent;
             partyModeToggle.checked = settings.partyMode === true;
-            webFilterViolationToggle.checked = settings.webFilterViolation === true;
-            webFilterOverlay.setEnabled(settings.webFilterViolation === true);
             partyLayer.hidden = !partyModeToggle.checked;
 
             const refreshToken = typeof settings.refreshToken === "string" ? settings.refreshToken : null;
@@ -2395,6 +2424,7 @@
             const generation = ++adminSuggestionsGeneration;
             stopAdminSuggestionsListener?.();
             stopAdminSuggestionsListener = null;
+            void loadSuggestionUsernames(generation);
             gameSuggestionsReload.disabled = true;
             gameSuggestionsAdminStatus.textContent = "Loading suggestions...";
             gameSuggestionsAdminStatus.classList.remove("error");
@@ -2403,6 +2433,7 @@
                 query(ref(database, "gameSuggestions"), orderByChild("createdAt")),
                 (snapshot) => {
                     if (generation !== adminSuggestionsGeneration || !isAdmin) return;
+                    latestGameSuggestionsSnapshot = snapshot;
                     renderGameSuggestions(snapshot);
                     gameSuggestionsReload.disabled = false;
                 },
@@ -2419,11 +2450,29 @@
             stopAdminSuggestionsListener = stopListener;
         }
 
+        async function loadSuggestionUsernames(generation) {
+            try {
+                const snapshot = await get(ref(database, "usernames"));
+                if (generation !== adminSuggestionsGeneration || !isAdmin) return;
+                chatUsernameByUid.clear();
+                snapshot.forEach((child) => {
+                    if (typeof child.key === "string" && typeof child.val() === "string") {
+                        chatUsernameByUid.set(child.val(), child.key);
+                    }
+                });
+                if (latestGameSuggestionsSnapshot) renderGameSuggestions(latestGameSuggestionsSnapshot);
+            } catch (error) {
+                console.warn("Chat usernames could not be loaded for suggestion labels", error);
+            }
+        }
+
         async function updateAdminAccess(user) {
             isAdmin = false;
             adminSuggestionsGeneration += 1;
             stopAdminSuggestionsListener?.();
             stopAdminSuggestionsListener = null;
+            latestGameSuggestionsSnapshot = null;
+            chatUsernameByUid.clear();
             gameSuggestionRecords.clear();
             gameSuggestionsAdminList.replaceChildren();
             adminPanel.hidden = true;
@@ -2646,14 +2695,23 @@
                 onValue(ref(database, "announcement"), (snapshot) => showAnnouncement(snapshot.val()), (error) => {
                     console.warn("Announcement listener failed", error);
                 });
-                onValue(ref(database, "siteControl"), (snapshot) => applySiteControls(snapshot.val() || {}), (error) => {
+                onValue(ref(database, "siteControl"), (snapshot) => {
+                    void applySiteControls(snapshot.val() || {}).catch((error) => {
+                        console.error("Site controls could not be applied", error);
+                    });
+                }, (error) => {
                     console.warn("Site controls listener failed", error);
-                    passcodeGateTitle.textContent = "Could not check site access";
-                    passcodeGateDescription.textContent = "The shared passcode setting could not be loaded.";
-                    passcodeGateStatus.textContent = "Reload the page or contact the site admin.";
-                    passcodeUnlockForm.hidden = true;
-                    passcodeGate.hidden = false;
-                    if (isAdmin) setSiteControlStatus("Site controls could not load. Check the siteControl read rule in the setup guide.", true);
+                    const generation = ++siteControlsGeneration;
+                    webFilterOverlay.waitUntilDismissed().then(() => {
+                        if (generation !== siteControlsGeneration) return;
+                        waitingForWebFilterDismissal = false;
+                        passcodeGateTitle.textContent = "Could not check site access";
+                        passcodeGateDescription.textContent = "The shared passcode setting could not be loaded.";
+                        passcodeGateStatus.textContent = "Reload the page or contact the site admin.";
+                        passcodeUnlockForm.hidden = true;
+                        passcodeGate.hidden = false;
+                        if (isAdmin) setSiteControlStatus("Site controls could not load. Check the siteControl read rule in the setup guide.", true);
+                    });
                 });
                 document.getElementById("announcement-dismiss").addEventListener("click", () => {
                     clearTimeout(announcementTimer);
@@ -2864,6 +2922,7 @@
                         await update(ref(database), {
                             [`gameSuggestions/${suggestionId}/status`]: status,
                             [`gameSuggestions/${suggestionId}/updatedAt`]: timestamp,
+                            [`gameSuggestions/${suggestionId}/submitterName`]: getSuggestionSubmitterName(suggestion),
                             [`gameSuggestionNotifications/${suggestion.submitterUid}/${suggestionId}`]: {
                                 suggestionId,
                                 title: suggestion.title,
@@ -2875,7 +2934,8 @@
                         setGameSuggestionsAdminStatus(`Status changed to ${suggestionStatusLabels[status]}.`);
                     } catch (error) {
                         console.error("Game suggestion status update failed", error);
-                        setGameSuggestionsAdminStatus("Status could not be updated. Publish the game suggestion rules, then try again.", true);
+                        const reason = error.code || error.message || "unknown Firebase error";
+                        setGameSuggestionsAdminStatus(`Status could not be updated (${reason}). Check the current game suggestion rules and admin permissions.`, true);
                         select.value = suggestion.status;
                     } finally {
                         select.disabled = false;
@@ -2894,7 +2954,7 @@
                         const submitterUid = suggestion.submitterUid;
                         if (typeof submitterUid !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(submitterUid)) return;
                         const shouldBlock = button.dataset.blocked !== "true";
-                        const displayName = suggestion.submitterName || "this user";
+                        const displayName = getSuggestionSubmitterName(suggestion);
                         if (shouldBlock && !window.confirm(`Block ${displayName} from sending future game suggestions?`)) return;
 
                         button.disabled = true;

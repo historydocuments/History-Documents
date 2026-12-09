@@ -13,6 +13,7 @@ export function createWebFilterViolationOverlay() {
     let dismissed = false;
     let frameRequested = false;
     let frameLoaded = false;
+    const dismissalWaiters = new Set();
 
     function syncVisibility() {
         frame.hidden = !enabled || dismissed;
@@ -23,21 +24,26 @@ export function createWebFilterViolationOverlay() {
         if (!frame.hidden && frameLoaded) frame.contentWindow.focus();
     }
 
+    function dismiss() {
+        dismissed = true;
+        syncVisibility();
+        dismissalWaiters.forEach((resolve) => resolve());
+        dismissalWaiters.clear();
+    }
+
     function handleDismiss(event) {
         if (event.origin !== window.location.origin ||
             event.source !== frame.contentWindow ||
             !event.data ||
             event.data.type !== "dismiss-web-filter-violation") return;
-        dismissed = true;
-        syncVisibility();
+        dismiss();
     }
 
     function handleKeydown(event) {
         if (frame.hidden || event.key !== "=" || event.shiftKey || event.ctrlKey ||
             event.altKey || event.metaKey || event.repeat || event.isComposing) return;
         event.preventDefault();
-        dismissed = true;
-        syncVisibility();
+        dismiss();
     }
 
     frame.addEventListener("load", () => {
@@ -54,6 +60,14 @@ export function createWebFilterViolationOverlay() {
             if (nextEnabled && !enabled) dismissed = false;
             enabled = nextEnabled;
             syncVisibility();
+            if (!enabled || dismissed) {
+                dismissalWaiters.forEach((resolve) => resolve());
+                dismissalWaiters.clear();
+            }
+        },
+        waitUntilDismissed() {
+            if (!enabled || dismissed) return Promise.resolve();
+            return new Promise((resolve) => dismissalWaiters.add(resolve));
         },
     };
 }
